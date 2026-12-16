@@ -17,7 +17,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Build APK
-        run: flet build apk --yes
+        run: flet build apk --project "FiTrack" --yes
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
