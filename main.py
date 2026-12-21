@@ -11,7 +11,7 @@ from fpdf import FPDF
 # ==========================================
 # FLET SÜRÜM UYUMLULUK KATMANI (PC + ANDROID APK)
 # ==========================================
-# Yeni Flet (0.25+ / 1.0) ve eski Flet sürümleri arasındaki tüm farkları otomatik çözer.
+# Eski Flet (0.21-0.24) ve yeni Flet (0.25+ / 0.80+ / 1.0) arasındaki tüm farkları çözer.
 if hasattr(ft, "Alignment"):
     ALIGN_CENTER = ft.Alignment(0, 0)
     ALIGN_CENTER_LEFT = ft.Alignment(-1, 0)
@@ -34,8 +34,29 @@ def ic_bosluk_simetrik(yatay: float, dikey: float):
     return ft.padding.symmetric(horizontal=yatay, vertical=dikey)
 
 
+def guvenli_enum(enum_isimleri, uye_adi: str, yedek=None):
+    for isim in enum_isimleri:
+        enum_obj = getattr(ft, isim, None)
+        if enum_obj is not None and hasattr(enum_obj, uye_adi):
+            return getattr(enum_obj, uye_adi)
+    return yedek
+
+
 RENK_BEYAZ = ft.Colors.WHITE if hasattr(ft, "Colors") else ft.colors.WHITE
 IKON_SETI = ft.Icons if hasattr(ft, "Icons") else ft.icons
+
+FIT_CONTAIN = guvenli_enum(["BoxFit", "ImageFit"], "CONTAIN", "contain")
+FILE_TYPE_IMAGE = guvenli_enum(["FilePickerFileType", "FileType"], "IMAGE", "image")
+SCROLL_AUTO = guvenli_enum(["ScrollMode"], "AUTO", "auto")
+THEME_LIGHT = guvenli_enum(["ThemeMode"], "LIGHT", "light")
+ALIGN_TEXT_CENTER = guvenli_enum(["TextAlign"], "CENTER", "center")
+FONT_BOLD = guvenli_enum(["FontWeight"], "BOLD", "bold")
+FONT_W600 = guvenli_enum(["FontWeight"], "W_600", "w600")
+MAIN_SPACE_BETWEEN = guvenli_enum(["MainAxisAlignment"], "SPACE_BETWEEN", "spaceBetween")
+MAIN_CENTER = guvenli_enum(["MainAxisAlignment"], "CENTER", "center")
+CROSS_CENTER = guvenli_enum(["CrossAxisAlignment"], "CENTER", "center")
+CROSS_START = guvenli_enum(["CrossAxisAlignment"], "START", "start")
+KB_NUMBER = guvenli_enum(["KeyboardType"], "NUMBER", "number")
 
 DB_NAME = "who_fitrack.db"
 
@@ -664,12 +685,12 @@ def sekme_gorsel_banner(baslik: str, alt_baslik: str, sol_ikon, sag_buyuk_ikon, 
                     content=ft.Icon(sol_ikon, color=RENK_BEYAZ, size=28),
                 ),
                 ft.Column([
-                    ft.Text(baslik, size=18, weight=ft.FontWeight.BOLD, color=RENK_BEYAZ),
+                    ft.Text(baslik, size=18, weight=FONT_BOLD, color=RENK_BEYAZ),
                     ft.Text(alt_baslik, size=12, color="#F1F8E9"),
                 ], spacing=2),
             ]),
             ft.Icon(sag_buyuk_ikon, color="#4DFFFFFF", size=54),
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+        ], alignment=MAIN_SPACE_BETWEEN),
     )
 
 
@@ -690,9 +711,9 @@ def makro_karti_olustur(baslik: str, mevcut: float, hedef: float, birim: str, al
                     bgcolor=acik_renk,
                     content=ft.Icon(ikon, color=ana_renk, size=20),
                 ),
-                ft.Text(baslik, weight=ft.FontWeight.BOLD, size=14, color="#263238"),
+                ft.Text(baslik, weight=FONT_BOLD, size=14, color="#263238"),
             ]),
-            ft.Text(f"{mevcut}{birim} / {hedef}{birim}", size=17, weight=ft.FontWeight.BOLD, color=ana_renk),
+            ft.Text(f"{mevcut}{birim} / {hedef}{birim}", size=17, weight=FONT_BOLD, color=ana_renk),
             ft.ProgressBar(value=oran, color=ana_renk, bgcolor=acik_renk, height=8, border_radius=5),
             ft.Text(alt_not, size=11, color="#607D8B"),
         ], spacing=6),
@@ -717,7 +738,7 @@ def main(page: ft.Page):
         veritabani_hazirla()
 
         page.title = "FiTrack - DSÖ (WHO) Referanslı Akıllı Sağlık & Beslenme Sistemi"
-        page.theme_mode = ft.ThemeMode.LIGHT
+        page.theme_mode = THEME_LIGHT
         page.bgcolor = RENK_ARKA_PLAN
         page.theme = ft.Theme(color_scheme_seed=RENK_ANA, use_material3=True)
         try:
@@ -733,14 +754,14 @@ def main(page: ft.Page):
             return secili_tarih.strftime("%Y-%m-%d")
 
         def bildirim_goster(mesaj: str, renk=RENK_ANA):
-            page.snack_bar = ft.SnackBar(ft.Text(mesaj, color=RENK_BEYAZ, weight=ft.FontWeight.W_600), bgcolor=renk)
+            page.snack_bar = ft.SnackBar(ft.Text(mesaj, color=RENK_BEYAZ, weight=FONT_W600), bgcolor=renk)
             page.snack_bar.open = True
             page.update()
 
         tarih_gosterge = ft.Text(
             value=f"{secili_tarih.strftime('%d.%m.%Y')} • Bugün",
             size=15,
-            weight=ft.FontWeight.BOLD,
+            weight=FONT_BOLD,
             color=RENK_BEYAZ,
         )
 
@@ -826,7 +847,7 @@ def main(page: ft.Page):
                         title=f"%{round((val / top_kal) * 100)}",
                         color=ogun_renkleri[ad],
                         radius=52,
-                        title_style=ft.TextStyle(size=12, weight=ft.FontWeight.BOLD, color=RENK_BEYAZ),
+                        title_style=ft.TextStyle(size=12, weight=FONT_BOLD, color=RENK_BEYAZ),
                     )
                     for ad, val in ogun_kalorileri.items()
                     if val > 0
@@ -847,9 +868,9 @@ def main(page: ft.Page):
                     alignment=ALIGN_CENTER,
                     content=ft.Text(
                         f"Toplam\n{top_kal} kcal" if top_kal > 0 else "Henüz\nÖğün Yok",
-                        text_align=ft.TextAlign.CENTER,
+                        text_align=ALIGN_TEXT_CENTER,
                         color="#455A64",
-                        weight=ft.FontWeight.BOLD,
+                        weight=FONT_BOLD,
                         size=13,
                     ),
                 )
@@ -862,10 +883,10 @@ def main(page: ft.Page):
                         ft.Row([
                             ft.Row([
                                 ft.Container(width=12, height=12, border_radius=6, bgcolor=ogun_renkleri[ad]),
-                                ft.Text(ad, weight=ft.FontWeight.BOLD, size=13, color="#263238"),
+                                ft.Text(ad, weight=FONT_BOLD, size=13, color="#263238"),
                             ]),
-                            ft.Text(f"{val} kcal (%{yuzde})", size=13, weight=ft.FontWeight.W_600, color=ogun_renkleri[ad]),
-                        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+                            ft.Text(f"{val} kcal (%{yuzde})", size=13, weight=FONT_W600, color=ogun_renkleri[ad]),
+                        ], alignment=MAIN_SPACE_BETWEEN),
                         ft.ProgressBar(value=yuzde / 100.0, color=ogun_renkleri[ad], bgcolor="#ECEFF1", height=7, border_radius=4),
                     ], spacing=3)
                 )
@@ -927,13 +948,13 @@ def main(page: ft.Page):
                                 bgcolor=skor_bilgi["renk"],
                                 alignment=ALIGN_CENTER,
                                 content=ft.Column([
-                                    ft.Text(f"{skor_bilgi['puan']}", size=24, weight=ft.FontWeight.BOLD, color=RENK_BEYAZ),
+                                    ft.Text(f"{skor_bilgi['puan']}", size=24, weight=FONT_BOLD, color=RENK_BEYAZ),
                                     ft.Text("/ 100", size=11, color=RENK_BEYAZ),
-                                ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, alignment=ft.MainAxisAlignment.CENTER, spacing=0),
+                                ], horizontal_alignment=CROSS_CENTER, alignment=MAIN_CENTER, spacing=0),
                             ),
                             ft.Column([
-                                ft.Text("Günlük DSÖ Uyum Puanı", size=12, weight=ft.FontWeight.BOLD, color="#455A64"),
-                                ft.Text(skor_bilgi["durum"], size=16, weight=ft.FontWeight.BOLD, color=skor_bilgi["renk"]),
+                                ft.Text("Günlük DSÖ Uyum Puanı", size=12, weight=FONT_BOLD, color="#455A64"),
+                                ft.Text(skor_bilgi["durum"], size=16, weight=FONT_BOLD, color=skor_bilgi["renk"]),
                                 ft.Text(skor_bilgi["aciklama"], size=11, color="#263238"),
                             ], expand=True, spacing=3),
                         ], spacing=12),
@@ -952,11 +973,11 @@ def main(page: ft.Page):
                                 bgcolor=vki_b["renk"],
                                 content=ft.Column([
                                     ft.Text("VKİ (BMI)", size=11, color=RENK_BEYAZ),
-                                    ft.Text(f"{vki_b['vki']}", size=22, weight=ft.FontWeight.BOLD, color=RENK_BEYAZ),
-                                ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=0),
+                                    ft.Text(f"{vki_b['vki']}", size=22, weight=FONT_BOLD, color=RENK_BEYAZ),
+                                ], horizontal_alignment=CROSS_CENTER, spacing=0),
                             ),
                             ft.Column([
-                                ft.Text(f"DSÖ Sınıflandırması: {vki_b['kategori']}", size=15, weight=ft.FontWeight.BOLD, color=vki_b["renk"]),
+                                ft.Text(f"DSÖ Sınıflandırması: {vki_b['kategori']}", size=15, weight=FONT_BOLD, color=vki_b["renk"]),
                                 ft.Text(vki_b["yorum"], size=12, color="#263238"),
                             ], expand=True, spacing=4),
                         ], spacing=12),
@@ -974,11 +995,11 @@ def main(page: ft.Page):
                             content=ft.Column([
                                 ft.Row([
                                     ft.Icon(IKON_SETI.LOCAL_FIRE_DEPARTMENT, color="#FF6D00", size=24),
-                                    ft.Text("Kişisel DSÖ Enerji Hedefi", size=15, weight=ft.FontWeight.BOLD, color="#1E293B"),
+                                    ft.Text("Kişisel DSÖ Enerji Hedefi", size=15, weight=FONT_BOLD, color="#1E293B"),
                                 ]),
-                                ft.Text(f"{top_kal} / {hedef['kalori']} kcal", size=21, weight=ft.FontWeight.BOLD, color=RENK_ANA_KOYU),
+                                ft.Text(f"{top_kal} / {hedef['kalori']} kcal", size=21, weight=FONT_BOLD, color=RENK_ANA_KOYU),
                                 ft.ProgressBar(value=kal_oran, color="#FF6D00", bgcolor="#FFE0B2", height=10, border_radius=6),
-                                ft.Text(f"BMR: {hedef['bmr']} kcal • Yakılan: {akt[2]} kcal • Net: {net_kalori} kcal", size=12, color="#546E7A", weight=ft.FontWeight.W_600),
+                                ft.Text(f"BMR: {hedef['bmr']} kcal • Yakılan: {akt[2]} kcal • Net: {net_kalori} kcal", size=12, color="#546E7A", weight=FONT_W600),
                             ], spacing=5),
                         ),
                         ft.Container(
@@ -989,11 +1010,11 @@ def main(page: ft.Page):
                             content=ft.Column([
                                 ft.Row([
                                     ft.Icon(IKON_SETI.WATER_DROP, color=RENK_SU, size=24),
-                                    ft.Text("Kişisel Hidrasyon Hedefi", size=15, weight=ft.FontWeight.BOLD, color="#1E293B"),
+                                    ft.Text("Kişisel Hidrasyon Hedefi", size=15, weight=FONT_BOLD, color="#1E293B"),
                                 ]),
-                                ft.Text(f"{akt[0]} / {hedef['su_ml']} ml", size=21, weight=ft.FontWeight.BOLD, color="#0277BD"),
+                                ft.Text(f"{akt[0]} / {hedef['su_ml']} ml", size=21, weight=FONT_BOLD, color="#0277BD"),
                                 ft.ProgressBar(value=su_oran, color=RENK_SU, bgcolor="#B3E5FC", height=10, border_radius=6),
-                                ft.Text(f"Kilo Bazlı (35 ml/kg) • Kalan: {max(0, hedef['su_ml'] - akt[0])} ml", size=12, color="#546E7A", weight=ft.FontWeight.W_600),
+                                ft.Text(f"Kilo Bazlı (35 ml/kg) • Kalan: {max(0, hedef['su_ml'] - akt[0])} ml", size=12, color="#546E7A", weight=FONT_W600),
                             ], spacing=5),
                         ),
                     ], expand=True, spacing=12),
@@ -1007,7 +1028,7 @@ def main(page: ft.Page):
                         content=ft.Column([
                             ft.Row([
                                 ft.Icon(IKON_SETI.PIE_CHART_ROUNDED, color=RENK_PROTEIN, size=24),
-                                ft.Text("Öğün Bazlı Kalori Dağılımı", size=16, weight=ft.FontWeight.BOLD, color="#1E293B"),
+                                ft.Text("Öğün Bazlı Kalori Dağılımı", size=16, weight=FONT_BOLD, color="#1E293B"),
                             ]),
                             ft.Row([
                                 pasta_grafik,
@@ -1015,7 +1036,7 @@ def main(page: ft.Page):
                             ], spacing=16),
                         ], spacing=10),
                     ),
-                ], spacing=14, vertical_alignment=ft.CrossAxisAlignment.START),
+                ], spacing=14, vertical_alignment=CROSS_START),
 
                 # 5'Lİ MAKRO & MİKRO KARTLARI
                 ft.Row([
@@ -1032,8 +1053,8 @@ def main(page: ft.Page):
                     bgcolor=RENK_BEYAZ,
                     border=kenarlik_yap(1.5, "#B2DFDB"),
                     content=ft.Column([
-                        ft.Text("📋 DSÖ (WHO) Günlük Beslenme ve Sağlık Değerlendirmesi", weight=ft.FontWeight.BOLD, size=15, color=RENK_ANA_KOYU),
-                        *[ft.Text(m, weight=ft.FontWeight.W_600, size=13, color=r) for m, r in analiz_maddeleri],
+                        ft.Text("📋 DSÖ (WHO) Günlük Beslenme ve Sağlık Değerlendirmesi", weight=FONT_BOLD, size=15, color=RENK_ANA_KOYU),
+                        *[ft.Text(m, weight=FONT_W600, size=13, color=r) for m, r in analiz_maddeleri],
                     ], spacing=6),
                 ),
 
@@ -1104,13 +1125,13 @@ def main(page: ft.Page):
                 bgcolor=RENK_BEYAZ,
                 options=[ft.dropdown.Option(k) for k in HAZIR_BESINLER.keys()],
             )
-            pors_tf = ft.TextField(label="Pors.", value="1", width=60, bgcolor=RENK_BEYAZ, keyboard_type=ft.KeyboardType.NUMBER)
+            pors_tf = ft.TextField(label="Pors.", value="1", width=60, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
             ozel_ad = ft.TextField(label="Veya Özel Besin", width=155, bgcolor=RENK_BEYAZ)
-            ozel_kal = ft.TextField(label="Kalori", width=70, bgcolor=RENK_BEYAZ, keyboard_type=ft.KeyboardType.NUMBER)
-            ozel_prot = ft.TextField(label="Prot(g)", width=68, bgcolor=RENK_BEYAZ, keyboard_type=ft.KeyboardType.NUMBER)
-            ozel_karb = ft.TextField(label="Karb(g)", width=68, bgcolor=RENK_BEYAZ, keyboard_type=ft.KeyboardType.NUMBER)
-            ozel_yag = ft.TextField(label="Yağ(g)", width=68, bgcolor=RENK_BEYAZ, keyboard_type=ft.KeyboardType.NUMBER)
-            ozel_sod = ft.TextField(label="Sod(mg)", width=74, bgcolor=RENK_BEYAZ, keyboard_type=ft.KeyboardType.NUMBER)
+            ozel_kal = ft.TextField(label="Kalori", width=70, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
+            ozel_prot = ft.TextField(label="Prot(g)", width=68, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
+            ozel_karb = ft.TextField(label="Karb(g)", width=68, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
+            ozel_yag = ft.TextField(label="Yağ(g)", width=68, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
+            ozel_sod = ft.TextField(label="Sod(mg)", width=74, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
 
             ogun_giris_satirlari.append({
                 "hazir": hazir_dd,
@@ -1136,7 +1157,7 @@ def main(page: ft.Page):
                             border_radius=13,
                             bgcolor=satir_renkleri[idx],
                             alignment=ALIGN_CENTER,
-                            content=ft.Text(str(idx + 1), color=RENK_BEYAZ, weight=ft.FontWeight.BOLD, size=13),
+                            content=ft.Text(str(idx + 1), color=RENK_BEYAZ, weight=FONT_BOLD, size=13),
                         ),
                         hazir_dd,
                         pors_tf,
@@ -1280,17 +1301,17 @@ def main(page: ft.Page):
                                 padding=ic_bosluk_simetrik(10, 5),
                                 border_radius=8,
                                 bgcolor=rozet_bg,
-                                content=ft.Text(otip, color=rozet_fg, weight=ft.FontWeight.BOLD, size=12),
+                                content=ft.Text(otip, color=rozet_fg, weight=FONT_BOLD, size=12),
                             ),
                             ft.Column([
-                                ft.Text(bad, weight=ft.FontWeight.BOLD, color="#263238"),
+                                ft.Text(bad, weight=FONT_BOLD, color="#263238"),
                                 ft.Text(f"{kal} kcal | P:{prot}g K:{karb}g Y:{yag}g Şeker:{sek}g Sod:{sod}mg", color="#546E7A", size=12),
                             ], expand=True, spacing=2),
                             ft.Container(
                                 padding=ic_bosluk_simetrik(10, 5),
                                 border_radius=8,
                                 bgcolor=trafik["bg"],
-                                content=ft.Text(trafik["etiket"], color=trafik["fg"], weight=ft.FontWeight.BOLD, size=11),
+                                content=ft.Text(trafik["etiket"], color=trafik["fg"], weight=FONT_BOLD, size=11),
                             ),
                             ft.IconButton(icon=IKON_SETI.DELETE_ROUNDED, icon_color=RENK_SEKER, on_click=sil_fn()),
                         ]),
@@ -1327,11 +1348,11 @@ def main(page: ft.Page):
                 bgcolor=RENK_BEYAZ,
                 options=[ft.dropdown.Option(k) for k in HAZIR_BESINLER.keys()],
             )
-            s_pors = ft.TextField(label="Porsiyon", value="1", width=85, bgcolor=RENK_BEYAZ, keyboard_type=ft.KeyboardType.NUMBER)
+            s_pors = ft.TextField(label="Porsiyon", value="1", width=85, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
             sablon_satirlari.append((s_besin, s_pors))
             sablon_satir_gorunumleri.append(ft.Row([s_besin, s_pors], wrap=True))
 
-        sablon_onizleme_text = ft.Text("Tabak malzemelerini seçtiğinizde toplam kalori ve makrolar otomatik hesaplanır.", size=13, weight=ft.FontWeight.W_600, color=RENK_ANA_KOYU)
+        sablon_onizleme_text = ft.Text("Tabak malzemelerini seçtiğinizde toplam kalori ve makrolar otomatik hesaplanır.", size=13, weight=FONT_W600, color=RENK_ANA_KOYU)
         favori_liste_kolon = ft.Column(spacing=10)
 
         def sablon_ozeti_hesapla():
@@ -1453,15 +1474,15 @@ def main(page: ft.Page):
                                 content=ft.Icon(IKON_SETI.DINNER_DINING_ROUNDED, color=RENK_FAVORI, size=28),
                             ),
                             ft.Column([
-                                ft.Text(f"{ad} ({ogun})", weight=ft.FontWeight.BOLD, size=15, color="#263238"),
+                                ft.Text(f"{ad} ({ogun})", weight=FONT_BOLD, size=15, color="#263238"),
                                 ft.Text(f"İçerik: {icerik}" if icerik else "Özel Menü Şablonu", size=12, color="#607D8B"),
-                                ft.Text(f"🔥 {kal} kcal | P: {prot}g | K: {karb}g | Y: {yag}g | Şeker: {sek}g | Sodyum: {sod}mg", size=12, weight=ft.FontWeight.W_600, color="#455A64"),
+                                ft.Text(f"🔥 {kal} kcal | P: {prot}g | K: {karb}g | Y: {yag}g | Şeker: {sek}g | Sodyum: {sod}mg", size=12, weight=FONT_W600, color="#455A64"),
                             ], expand=True, spacing=2),
                             ft.Container(
                                 padding=ic_bosluk_simetrik(8, 4),
                                 border_radius=8,
                                 bgcolor=trafik["bg"],
-                                content=ft.Text(trafik["etiket"], color=trafik["fg"], weight=ft.FontWeight.BOLD, size=11),
+                                content=ft.Text(trafik["etiket"], color=trafik["fg"], weight=FONT_BOLD, size=11),
                             ),
                             ft.ElevatedButton(
                                 "Seçili Güne Ekle",
@@ -1483,10 +1504,10 @@ def main(page: ft.Page):
             label="Barkod Numarası (8 veya 13 hane)",
             hint_text="Kamerayla okutun veya barkod numarasını yazın",
             bgcolor=RENK_BEYAZ,
-            keyboard_type=ft.KeyboardType.NUMBER,
+            keyboard_type=KB_NUMBER,
             expand=True,
         )
-        barkod_gramaj_tf = ft.TextField(label="Miktar (g/ml)", value="100", width=140, bgcolor=RENK_BEYAZ, keyboard_type=ft.KeyboardType.NUMBER)
+        barkod_gramaj_tf = ft.TextField(label="Miktar (g/ml)", value="100", width=140, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
         barkod_ogun_dd = ft.Dropdown(
             label="Eklenecek Öğün",
             value="Ara Öğün",
@@ -1500,7 +1521,7 @@ def main(page: ft.Page):
             ],
         )
         barkod_sonuc_kutusu = ft.Container(visible=False, padding=18, border_radius=14, bgcolor=RENK_BEYAZ)
-        barkod_onizleme_img = ft.Image(width=180, height=110, fit=ft.ImageFit.CONTAIN, visible=False, border_radius=10)
+        barkod_onizleme_img = ft.Image(width=180, height=110, fit=FIT_CONTAIN, visible=False, border_radius=10)
 
         def barkod_sorguyu_calistir():
             nonlocal bulunan_urun_verisi
@@ -1511,14 +1532,14 @@ def main(page: ft.Page):
             barkod_sonuc_kutusu.visible = True
             barkod_sonuc_kutusu.content = ft.Row([
                 ft.ProgressRing(width=24, height=24, color=RENK_PROTEIN),
-                ft.Text("Open Food Facts veritabanından ürün sorgulanıyor...", weight=ft.FontWeight.W_600),
+                ft.Text("Open Food Facts veritabanından ürün sorgulanıyor...", weight=FONT_W600),
             ])
             page.update()
 
             sonuc = barkod_sorgula_api(barkod_no_tf.value)
             if not sonuc["bulundu"]:
                 barkod_sonuc_kutusu.border = kenarlik_yap(1.5, RENK_SEKER)
-                barkod_sonuc_kutusu.content = ft.Text(sonuc["hata"], color=RENK_SEKER, weight=ft.FontWeight.BOLD)
+                barkod_sonuc_kutusu.content = ft.Text(sonuc["hata"], color=RENK_SEKER, weight=FONT_BOLD)
                 page.update()
                 return
 
@@ -1527,12 +1548,12 @@ def main(page: ft.Page):
 
             barkod_sonuc_kutusu.border = kenarlik_yap(1.5, trafik["fg"])
             barkod_sonuc_kutusu.content = ft.Column([
-                ft.Text(f"📦 {sonuc['marka']} - {sonuc['ad']} (100g Değerleri)", size=18, weight=ft.FontWeight.BOLD, color="#1E293B"),
+                ft.Text(f"📦 {sonuc['marka']} - {sonuc['ad']} (100g Değerleri)", size=18, weight=FONT_BOLD, color="#1E293B"),
                 ft.Container(
                     padding=10,
                     border_radius=8,
                     bgcolor=trafik["bg"],
-                    content=ft.Text(f"DSÖ Trafik Işığı Analizi: {trafik['etiket']}", color=trafik["fg"], weight=ft.FontWeight.BOLD, size=14),
+                    content=ft.Text(f"DSÖ Trafik Işığı Analizi: {trafik['etiket']}", color=trafik["fg"], weight=FONT_BOLD, size=14),
                 ),
                 ft.Row([
                     ft.Chip(label=ft.Text(f"🔥 {sonuc['kalori']} kcal"), bgcolor="#FFF3E0"),
@@ -1557,8 +1578,8 @@ def main(page: ft.Page):
             ], spacing=10)
             page.update()
 
-        def kamera_dosya_secildi(e: ft.FilePickerResultEvent):
-            if not e.files:
+        def kamera_dosya_secildi(e):
+            if not getattr(e, "files", None):
                 return
             dosya_yolu = e.files[0].path
             barkod_onizleme_img.src = dosya_yolu
@@ -1598,8 +1619,8 @@ def main(page: ft.Page):
         # ==========================================
         # SEKME 5: SU & EGZERSİZ TAKİBİ
         # ==========================================
-        su_durum_text = ft.Text(size=18, weight=ft.FontWeight.BOLD, color="#0277BD")
-        egzersiz_dk_tf = ft.TextField(label="Egzersiz Süresi (dk)", value="30", width=165, bgcolor=RENK_BEYAZ, keyboard_type=ft.KeyboardType.NUMBER)
+        su_durum_text = ft.Text(size=18, weight=FONT_BOLD, color="#0277BD")
+        egzersiz_dk_tf = ft.TextField(label="Egzersiz Süresi (dk)", value="30", width=165, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
         egzersiz_tip_dd = ft.Dropdown(
             label="Aktivite Türü (DSÖ MET Bazlı)",
             value="Tempolu Yürüyüş (4.3 MET)",
@@ -1613,7 +1634,7 @@ def main(page: ft.Page):
                 ft.dropdown.Option("Kuvvet Antrenmanı (5.0 MET)"),
             ],
         )
-        egzersiz_durum_text = ft.Text(size=16, weight=ft.FontWeight.W_600, color="#2E7D32")
+        egzersiz_durum_text = ft.Text(size=16, weight=FONT_W600, color="#2E7D32")
 
         MET_DEGERLERI = {
             "Tempolu Yürüyüş (4.3 MET)": 4.3,
@@ -1680,7 +1701,7 @@ def main(page: ft.Page):
         # ==========================================
         mevcut_p = who_hedefleri_hesapla()
         p_ad = ft.TextField(label="Ad Soyad", value=mevcut_p["ad"], width=220, bgcolor=RENK_BEYAZ)
-        p_yas = ft.TextField(label="Yaş", value=str(mevcut_p["yas"]), width=110, bgcolor=RENK_BEYAZ, keyboard_type=ft.KeyboardType.NUMBER)
+        p_yas = ft.TextField(label="Yaş", value=str(mevcut_p["yas"]), width=110, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
         p_cinsiyet = ft.Dropdown(
             label="Cinsiyet",
             value=mevcut_p["cinsiyet"],
@@ -1688,8 +1709,8 @@ def main(page: ft.Page):
             bgcolor=RENK_BEYAZ,
             options=[ft.dropdown.Option("Kadın"), ft.dropdown.Option("Erkek")],
         )
-        p_boy = ft.TextField(label="Boy (cm)", value=str(mevcut_p["boy_cm"]), width=120, bgcolor=RENK_BEYAZ, keyboard_type=ft.KeyboardType.NUMBER)
-        p_kilo = ft.TextField(label="Kilo (kg)", value=str(mevcut_p["kilo_kg"]), width=120, bgcolor=RENK_BEYAZ, keyboard_type=ft.KeyboardType.NUMBER)
+        p_boy = ft.TextField(label="Boy (cm)", value=str(mevcut_p["boy_cm"]), width=120, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
+        p_kilo = ft.TextField(label="Kilo (kg)", value=str(mevcut_p["kilo_kg"]), width=120, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
         p_aktivite = ft.Dropdown(
             label="Fiziksel Aktivite Düzeyi",
             value=str(mevcut_p["aktivite_katsayi"]),
@@ -1711,12 +1732,12 @@ def main(page: ft.Page):
             profil_vki_sonuc_kutusu.bgcolor = vb["arka_renk"]
             profil_vki_sonuc_kutusu.border = kenarlik_yap(1.5, vb["renk"])
             profil_vki_sonuc_kutusu.content = ft.Column([
-                ft.Text(f"📊 DSÖ (WHO) VKİ Sonucunuz: {vb['vki']} kg/m²  —  {vb['kategori']}", size=16, weight=ft.FontWeight.BOLD, color=vb["renk"]),
+                ft.Text(f"📊 DSÖ (WHO) VKİ Sonucunuz: {vb['vki']} kg/m²  —  {vb['kategori']}", size=16, weight=FONT_BOLD, color=vb["renk"]),
                 ft.Text(vb["yorum"], size=13, color="#263238"),
                 ft.Text(
                     f"🎯 Size Özel DSÖ Günlük Hedefler:  Enerji: {h['kalori']} kcal  |  Protein: {h['protein']}g  |  Karb: {h['karbonhidrat']}g  |  Yağ: {h['yag']}g  |  Sodyum: <{h['sodyum_sinir']}mg  |  Su: {h['su_ml']}ml",
                     size=13,
-                    weight=ft.FontWeight.BOLD,
+                    weight=FONT_BOLD,
                     color=RENK_ANA_KOYU,
                 ),
             ], spacing=6)
@@ -1812,7 +1833,7 @@ def main(page: ft.Page):
                 ft.Tab(
                     text="DSÖ Analiz & Özet",
                     icon=IKON_SETI.DASHBOARD_ROUNDED,
-                    content=ft.Container(padding=15, content=ft.Column([ozet_kart_alani], scroll=ft.ScrollMode.AUTO)),
+                    content=ft.Container(padding=15, content=ft.Column([ozet_kart_alani], scroll=SCROLL_AUTO)),
                 ),
                 ft.Tab(
                     text="Öğün Ekle (5'li)",
@@ -1856,7 +1877,7 @@ def main(page: ft.Page):
                                 ], spacing=10),
                             ),
                             ogun_listesi_kolon,
-                        ], spacing=12, scroll=ft.ScrollMode.AUTO),
+                        ], spacing=12, scroll=SCROLL_AUTO),
                     ),
                 ),
                 ft.Tab(
@@ -1878,7 +1899,7 @@ def main(page: ft.Page):
                                 border_radius=14,
                                 bgcolor=RENK_BEYAZ,
                                 content=ft.Column([
-                                    ft.Text("🍽️ Yeni Tabak / Menü Şablonu Oluştur", size=16, weight=ft.FontWeight.BOLD, color="#1E293B"),
+                                    ft.Text("🍽️ Yeni Tabak / Menü Şablonu Oluştur", size=16, weight=FONT_BOLD, color="#1E293B"),
                                     ft.Row([sablon_ad_tf, sablon_ogun_dd]),
                                     ft.Column(sablon_satir_gorunumleri, spacing=6),
                                     ft.Container(
@@ -1894,7 +1915,7 @@ def main(page: ft.Page):
                                 ], spacing=10),
                             ),
                             favori_liste_kolon,
-                        ], spacing=12, scroll=ft.ScrollMode.AUTO),
+                        ], spacing=12, scroll=SCROLL_AUTO),
                     ),
                 ),
                 ft.Tab(
@@ -1925,7 +1946,7 @@ def main(page: ft.Page):
                                             height=48,
                                             on_click=lambda _: kamera_picker.pick_files(
                                                 allow_multiple=False,
-                                                file_type=ft.FileType.IMAGE,
+                                                file_type=FILE_TYPE_IMAGE,
                                             ),
                                         ),
                                         barkod_onizleme_img,
@@ -1937,7 +1958,7 @@ def main(page: ft.Page):
                                 ], spacing=12),
                             ),
                             barkod_sonuc_kutusu,
-                        ], spacing=12, scroll=ft.ScrollMode.AUTO),
+                        ], spacing=12, scroll=SCROLL_AUTO),
                     ),
                 ),
                 ft.Tab(
@@ -1972,7 +1993,7 @@ def main(page: ft.Page):
                                 border_radius=14,
                                 bgcolor=RENK_BEYAZ,
                                 content=ft.Column([
-                                    ft.Text("🏃 Egzersiz Kaydı (DSÖ MET Hesaplama)", size=17, weight=ft.FontWeight.BOLD, color="#1E293B"),
+                                    ft.Text("🏃 Egzersiz Kaydı (DSÖ MET Hesaplama)", size=17, weight=FONT_BOLD, color="#1E293B"),
                                     ft.Row([
                                         egzersiz_tip_dd,
                                         egzersiz_dk_tf,
@@ -1981,7 +2002,7 @@ def main(page: ft.Page):
                                     egzersiz_durum_text,
                                 ], spacing=12),
                             ),
-                        ], spacing=15, scroll=ft.ScrollMode.AUTO),
+                        ], spacing=15, scroll=SCROLL_AUTO),
                     ),
                 ),
                 ft.Tab(
@@ -2025,7 +2046,7 @@ def main(page: ft.Page):
                                     profil_vki_sonuc_kutusu,
                                 ], spacing=15),
                             ),
-                        ], spacing=14, scroll=ft.ScrollMode.AUTO),
+                        ], spacing=14, scroll=SCROLL_AUTO),
                     ),
                 ),
             ],
@@ -2044,7 +2065,7 @@ def main(page: ft.Page):
                 ft.Row([
                     ft.Icon(IKON_SETI.HEALTH_AND_SAFETY_ROUNDED, color=RENK_BEYAZ, size=30),
                     ft.Column([
-                        ft.Text("FiTrack", size=20, weight=ft.FontWeight.BOLD, color=RENK_BEYAZ),
+                        ft.Text("FiTrack", size=20, weight=FONT_BOLD, color=RENK_BEYAZ),
                         ft.Text("DSÖ (WHO) Referanslı Kişisel Sağlık & Beslenme Sistemi", size=11, color="#E0F2F1"),
                     ], spacing=0),
                 ]),
@@ -2071,7 +2092,7 @@ def main(page: ft.Page):
                         on_click=bugune_don,
                     ),
                 ], wrap=True),
-            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
+            ], alignment=MAIN_SPACE_BETWEEN, wrap=True),
         )
 
         page.add(ust_tarih_bari, sekmeler)
@@ -2084,9 +2105,9 @@ def main(page: ft.Page):
                 padding=20,
                 bgcolor="#FFEBEE",
                 content=ft.Column([
-                    ft.Text("Uygulama Başlatma Hatası:", size=18, weight=ft.FontWeight.BOLD, color="#C62828"),
+                    ft.Text("Uygulama Başlatma Hatası:", size=18, weight=FONT_BOLD, color="#C62828"),
                     ft.Text(traceback.format_exc(), selectable=True, size=12, color="#263238"),
-                ], scroll=ft.ScrollMode.AUTO),
+                ], scroll=SCROLL_AUTO),
             )
         )
         page.update()
