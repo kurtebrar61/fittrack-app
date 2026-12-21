@@ -58,7 +58,6 @@ CROSS_CENTER = guvenli_enum(["CrossAxisAlignment"], "CENTER", "center")
 CROSS_START = guvenli_enum(["CrossAxisAlignment"], "START", "start")
 KB_NUMBER = guvenli_enum(["KeyboardType"], "NUMBER", "number")
 
-# 1x1 şeffaf PNG (Flet 0.80+ Image(src=...) zorunluluğu için)
 BOS_PNG_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
 
 DB_NAME = "who_fitrack.db"
@@ -817,26 +816,75 @@ def main(page: ft.Page):
             color=RENK_BEYAZ,
         )
 
-        def tarih_degisti(e):
+        def tarih_guncelle_yeni(yeni_tarih: datetime.date):
             nonlocal secili_tarih
-            if date_picker.value:
-                secili_tarih = date_picker.value.date() if hasattr(date_picker.value, "date") else date_picker.value
-                etiket = " • Bugün" if secili_tarih == datetime.date.today() else " • Seçili Tarih"
-                tarih_gosterge.value = f"{secili_tarih.strftime('%d.%m.%Y')}{etiket}"
-                tum_ekrani_yenile()
-
-        def bugune_don(e):
-            nonlocal secili_tarih
-            secili_tarih = datetime.date.today()
-            tarih_gosterge.value = f"{secili_tarih.strftime('%d.%m.%Y')} • Bugün"
+            secili_tarih = yeni_tarih
+            etiket = " • Bugün" if secili_tarih == datetime.date.today() else " • Seçili Tarih"
+            tarih_gosterge.value = f"{secili_tarih.strftime('%d.%m.%Y')}{etiket}"
             tum_ekrani_yenile()
 
-        date_picker = ft.DatePicker(
-            on_change=tarih_degisti,
-            first_date=datetime.datetime(2023, 1, 1),
-            last_date=datetime.datetime(2030, 12, 31),
+        def bugune_don(e):
+            tarih_guncelle_yeni(datetime.date.today())
+
+        # SÜRÜM BAĞIMSIZ TARİH SEÇİCİ (Flet 0.80+ DatePicker eksikliğine karşı güvenli)
+        manuel_tarih_tf = ft.TextField(
+            label="Tarih (YYYY-AA-GG)",
+            value=tarih_str_al(),
+            width=220,
+            bgcolor=RENK_BEYAZ,
         )
-        page.overlay.append(date_picker)
+
+        def manuel_tarih_uygula(e):
+            try:
+                parcalar = [int(x) for x in manuel_tarih_tf.value.strip().split("-")]
+                yeni_t = datetime.date(parcalar[0], parcalar[1], parcalar[2])
+                bilesen_kapat(tarih_sec_dialog)
+                tarih_guncelle_yeni(yeni_t)
+            except Exception:
+                bildirim_goster("Lütfen tarihi YYYY-AA-GG formatında girin (Örn: 2026-12-22).", RENK_SEKER)
+
+        tarih_sec_dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("Tarih Seçin"),
+            content=ft.Column([
+                ft.Row([
+                    ft.OutlinedButton("Dün", on_click=lambda _: (bilesen_kapat(tarih_sec_dialog), tarih_guncelle_yeni(datetime.date.today() - datetime.timedelta(days=1)))),
+                    ft.OutlinedButton("Bugün", on_click=lambda _: (bilesen_kapat(tarih_sec_dialog), tarih_guncelle_yeni(datetime.date.today()))),
+                ]),
+                manuel_tarih_tf,
+            ], tight=True, spacing=10),
+            actions=[
+                ft.TextButton("İptal", on_click=lambda _: bilesen_kapat(tarih_sec_dialog)),
+                ft.ElevatedButton("Uygula", bgcolor=RENK_ANA, color=RENK_BEYAZ, on_click=manuel_tarih_uygula),
+            ],
+        )
+
+        date_picker = None
+        try:
+            if hasattr(ft, "DatePicker"):
+                def _dp_degisti(e):
+                    if date_picker and date_picker.value:
+                        val = date_picker.value.date() if hasattr(date_picker.value, "date") else date_picker.value
+                        tarih_guncelle_yeni(val)
+
+                date_picker = ft.DatePicker(
+                    on_change=_dp_degisti,
+                    first_date=datetime.datetime(2023, 1, 1),
+                    last_date=datetime.datetime(2030, 12, 31),
+                )
+                page.overlay.append(date_picker)
+        except Exception:
+            date_picker = None
+
+        def tarih_sec_ac(e):
+            if date_picker is not None:
+                try:
+                    bilesen_ac(date_picker)
+                    return
+                except Exception:
+                    pass
+            manuel_tarih_tf.value = tarih_str_al()
+            bilesen_ac(tarih_sec_dialog)
 
         def ogun_veritabanina_ekle(tarih: str, ogun_tipi: str, besin_adi: str, kalori: float, protein: float, karb: float, yag: float, seker: float = 0.0, sodyum_mg: float = 0.0, yenile=True):
             conn = sqlite3.connect(DB_NAME)
@@ -1537,7 +1585,7 @@ def main(page: ft.Page):
         bulunan_urun_verisi = {}
         barkod_no_tf = ft.TextField(
             label="Barkod Numarası (8 veya 13 hane)",
-            hint_text="Kamerayla okutun veya barkod numarasını yazın",
+            hint_text="Ürün paketindeki barkod numarasını yazın (Örn: 869...)",
             bgcolor=RENK_BEYAZ,
             keyboard_type=KB_NUMBER,
             width=300,
@@ -1568,7 +1616,7 @@ def main(page: ft.Page):
         def barkod_sorguyu_calistir():
             nonlocal bulunan_urun_verisi
             if not barkod_no_tf.value:
-                bildirim_goster("Lütfen barkod fotoğrafı çekin veya numara girin.", RENK_SEKER)
+                bildirim_goster("Lütfen barkod numarasını girin.", RENK_SEKER)
                 return
 
             barkod_sonuc_kutusu.visible = True
@@ -1620,11 +1668,10 @@ def main(page: ft.Page):
             ], spacing=10)
             page.update()
 
-        def kamera_dosya_secildi(e):
-            files = getattr(e, "files", None)
-            if not files:
+        def gorsel_yolundan_coz(dosya_yolu: str):
+            if not dosya_yolu or not os.path.exists(dosya_yolu):
+                bildirim_goster("Dosya bulunamadı. Barkod numarasını doğrudan kutuya yazıp Sorgula'ya basabilirsiniz.", "#EF6C00")
                 return
-            dosya_yolu = files[0].path
             barkod_onizleme_img.src = dosya_yolu
             barkod_onizleme_img.visible = True
             page.update()
@@ -1638,18 +1685,46 @@ def main(page: ft.Page):
                 bildirim_goster("Fotoğraf yüklendi! Barkod net okunamadıysa rakamları kutuya yazıp Sorgula'ya basın.", "#EF6C00")
                 page.update()
 
-        kamera_picker = ft.FilePicker(on_result=kamera_dosya_secildi)
-        page.overlay.append(kamera_picker)
+        # SÜRÜM BAĞIMSIZ DOSYA SEÇİCİ (Flet 0.80+ FilePicker eksikliğine karşı güvenli)
+        kamera_picker = None
+        try:
+            if hasattr(ft, "FilePicker"):
+                def _fp_sonuc(e):
+                    files = getattr(e, "files", None)
+                    if files:
+                        gorsel_yolundan_coz(files[0].path)
+
+                kamera_picker = ft.FilePicker(on_result=_fp_sonuc)
+                page.overlay.append(kamera_picker)
+        except Exception:
+            kamera_picker = None
+
+        dosya_yolu_tf = ft.TextField(label="Fotoğraf Dosya Yolu (Opsiyonel)", width=260, bgcolor=RENK_BEYAZ)
+        dosya_sec_dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("Barkod Fotoğrafı Yolu"),
+            content=ft.Column([
+                ft.Text("Cihazınızda yerel dosya seçici bu Flet sürümünde kapalıysa barkod rakamlarını doğrudan girmeniz en hızlı yöntemdir."),
+                dosya_yolu_tf,
+            ], tight=True, spacing=8),
+            actions=[
+                ft.TextButton("Kapat", on_click=lambda _: bilesen_kapat(dosya_sec_dialog)),
+                ft.ElevatedButton("Fotoğraftan Oku", bgcolor=RENK_PROTEIN, color=RENK_BEYAZ, on_click=lambda _: (bilesen_kapat(dosya_sec_dialog), gorsel_yolundan_coz(dosya_yolu_tf.value.strip()))),
+            ],
+        )
 
         def kamera_sec_tiklandi(e):
-            try:
-                res = kamera_picker.pick_files(allow_multiple=False, file_type=FILE_TYPE_IMAGE)
-                if inspect.iscoroutine(res) and hasattr(page, "run_task"):
-                    async def _calistir():
-                        await res
-                    page.run_task(_calistir)
-            except Exception as ex:
-                bildirim_goster(f"Dosya seçici açılamadı, barkod numarasını elle girebilirsiniz: {ex}", "#EF6C00")
+            if kamera_picker is not None:
+                try:
+                    res = kamera_picker.pick_files(allow_multiple=False, file_type=FILE_TYPE_IMAGE)
+                    if inspect.iscoroutine(res) and hasattr(page, "run_task"):
+                        async def _calistir():
+                            await res
+                        page.run_task(_calistir)
+                    return
+                except Exception:
+                    pass
+            bilesen_ac(dosya_sec_dialog)
 
         def barkod_urunu_kaydet(e):
             if not bulunan_urun_verisi:
@@ -1862,7 +1937,6 @@ def main(page: ft.Page):
                 ft.ElevatedButton("Tüm Verileri Sıfırla", bgcolor=RENK_SEKER, color=RENK_BEYAZ, on_click=tum_verileri_sifirla),
             ],
         )
-        page.overlay.append(onay_dialog)
 
         # ==========================================
         # SEKME İÇERİKLERİ & SÜRÜM BAĞIMSIZ NAVİGASYON
@@ -1940,10 +2014,10 @@ def main(page: ft.Page):
             ], spacing=12),
             ft.Column([
                 sekme_gorsel_banner(
-                    "Telefon Kamerası & Barkod Analizi",
-                    "Kamerayla barkod fotoğrafı çekin veya barkodu girin; Trafik Işığı uyarısı ve değerler gelsin",
-                    IKON_SETI.CAMERA_ALT_ROUNDED,
+                    "Barkod Analizi & Besin Etiketi Okuyucu",
+                    "Ürün barkod numarasını girin veya fotoğraftan okutun; Trafik Işığı uyarısı ve değerler gelsin",
                     IKON_SETI.QR_CODE_SCANNER_ROUNDED,
+                    IKON_SETI.CAMERA_ALT_ROUNDED,
                     "#4527A0",
                     "#7E57C2",
                 ),
@@ -1953,19 +2027,10 @@ def main(page: ft.Page):
                     bgcolor=RENK_BEYAZ,
                     content=ft.Column([
                         ft.Row([
-                            ft.ElevatedButton(
-                                "📸 Kamera ile Barkod Çek / Fotoğraf Seç",
-                                icon=IKON_SETI.CAMERA_ENHANCE,
-                                bgcolor="#6A1B9A",
-                                color=RENK_BEYAZ,
-                                height=48,
-                                on_click=kamera_sec_tiklandi,
-                            ),
-                            barkod_onizleme_img,
-                        ], wrap=True),
-                        ft.Row([
                             barkod_no_tf,
                             ft.ElevatedButton("Barkodu Sorgula", icon=IKON_SETI.SEARCH, bgcolor=RENK_PROTEIN, color=RENK_BEYAZ, height=48, on_click=lambda _: barkod_sorguyu_calistir()),
+                            ft.OutlinedButton("Fotoğraftan Barkod Oku", icon=IKON_SETI.CAMERA_ENHANCE, height=48, on_click=kamera_sec_tiklandi),
+                            barkod_onizleme_img,
                         ], wrap=True),
                     ], spacing=12),
                 ),
@@ -2052,7 +2117,7 @@ def main(page: ft.Page):
             ("DSÖ Analiz & Özet", IKON_SETI.DASHBOARD_ROUNDED),
             ("Öğün Ekle (5'li)", IKON_SETI.RESTAURANT_MENU_ROUNDED),
             ("Tabak & Şablonlar", IKON_SETI.DINNER_DINING_ROUNDED),
-            ("Kamera & Barkod", IKON_SETI.CAMERA_ALT_ROUNDED),
+            ("Barkod Analizi", IKON_SETI.QR_CODE_SCANNER_ROUNDED),
             ("Su & Egzersiz", IKON_SETI.FITNESS_CENTER_ROUNDED),
             ("Profil & DSÖ VKİ", IKON_SETI.PERSON_ROUNDED),
         ]
@@ -2139,7 +2204,7 @@ def main(page: ft.Page):
                         icon=IKON_SETI.EDIT_CALENDAR,
                         bgcolor=RENK_BEYAZ,
                         color=RENK_ANA_KOYU,
-                        on_click=lambda _: bilesen_ac(date_picker),
+                        on_click=tarih_sec_ac,
                     ),
                     ft.OutlinedButton(
                         "Bugün",
