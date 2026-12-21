@@ -326,7 +326,7 @@ HAZIR_BESINLER = {
     "[Türk Kahvaltı] Tulum / Ezine Peyniri (30g)": (95, 5.8, 0.6, 7.6, 0.3, 290),
     "[Türk Kahvaltı] Lor Peyniri (3 yemek kaşığı - 60g)": (65, 8.2, 2.0, 2.5, 1.8, 95),
     "[Türk Kahvaltı] Siyah / Yeşil Zeytin (5 adet)": (35, 0.3, 1.0, 3.5, 0.0, 240),
-    "[Türk Kahvaltı] Bal & Kaymak (1 tatlı kaşığışer)": (115, 0.6, 12.5, 7.0, 12.0, 12),
+    "[Türk Kahvaltı] Bal & Kaymak (1 tatlı kaşığı)": (115, 0.6, 12.5, 7.0, 12.0, 12),
     "[Türk Kahvaltı] Tahin & Pekmez (1 yemek kaşığı karışım)": (110, 2.1, 13.5, 5.5, 11.5, 18),
     "[Türk Kahvaltı] Reçel / Marmelat (1 yemek kaşığı)": (55, 0.1, 13.5, 0.0, 13.0, 5),
     "[Türk Kahvaltı] Tereyağı (1 tatlı kaşığı - 10g)": (72, 0.1, 0.0, 8.1, 0.0, 65),
@@ -871,7 +871,7 @@ def main(page: ft.Page):
                 "#26A69A",
             ),
 
-            # ÜST BÖLÜM: GÜNLÜK DSÖ UYUM PUANI (0-100) + VKİ KARTI (Düzeltilmiş Row düzeni)
+            # ÜST BÖLÜM: GÜNLÜK DSÖ UYUM PUANI (0-100) + VKİ KARTI
             ft.Row([
                 ft.Container(
                     width=360,
