@@ -1088,7 +1088,7 @@ def main(page: ft.Page):
                 padding=8,
                 border_radius=10,
                 bgcolor="#F8FAFC",
-                border=ft.border.all(1, "#E2E8F0"),
+                border=ft.Border.all(1, "#E2E8F0"),
                 content=ft.Row([
                     ft.Container(
                         width=26,
