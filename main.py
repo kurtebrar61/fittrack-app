@@ -175,23 +175,25 @@ KB_NUMBER = guvenli_enum(["KeyboardType"], "NUMBER", "number")
 
 
 def zarif_input(label: str, value: str = "", width=None, expand=False, keyboard_type=None, hint_text=None, prefix_icon=None, on_change=None, on_submit=None):
-    kwargs = dict(
+    tf = ft.TextField(
         label=label, value=value, width=width, expand=expand,
         keyboard_type=keyboard_type, hint_text=hint_text,
-        prefix_icon=prefix_icon, on_change=on_change,
+        prefix_icon=prefix_icon,
         bgcolor=RENK_BEYAZ, dense=True, text_size=13,
         label_style=ft.TextStyle(size=11, color="#546E7A"),
         hint_style=ft.TextStyle(size=12, color="#90A4AE"),
         border_radius=10, border_color="#CFD8DC", focused_border_color="#00897B",
         content_padding=ic_bosluk_simetrik(10, 9),
     )
+    if on_change is not None:
+        tf.on_change = on_change
     if on_submit is not None:
-        kwargs["on_submit"] = on_submit
-    return ft.TextField(**kwargs)
+        tf.on_submit = on_submit
+    return tf
 
 
 def zarif_dropdown(label: str, options: list, value=None, width=None, expand=False, on_change=None):
-    kwargs = dict(
+    dd = ft.Dropdown(
         label=label, value=value, options=options, width=width, expand=expand,
         bgcolor=RENK_BEYAZ, dense=True, text_size=13,
         label_style=ft.TextStyle(size=11, color="#546E7A"),
@@ -199,8 +201,11 @@ def zarif_dropdown(label: str, options: list, value=None, width=None, expand=Fal
         content_padding=ic_bosluk_simetrik(10, 8),
     )
     if on_change is not None:
-        kwargs["on_change"] = on_change
-    return ft.Dropdown(**kwargs)
+        if hasattr(dd, "on_select"):
+            dd.on_select = on_change
+        if hasattr(dd, "on_change"):
+            dd.on_change = on_change
+    return dd
 
 
 def buton_yap(metin: str, ikon=None, bgcolor: str = "#00897B", color: str = "#FFFFFF", height=None, on_click=None):
@@ -859,9 +864,8 @@ def main(page: ft.Page):
                 sesli_uyari_soyle("Sesli asistan uyarıları aktif.")
             bildirim_goster("🔊 Sesli kalori asistanı açıldı." if sesli_asistan_aktif["durum"] else "🔇 Sesli kalori asistanı kapatıldı.")
 
-        sesli_uyari_switch = ft.Switch(
-            value=True, active_color="#FF6D00", on_change=sesli_switch_degisti, scale=0.75
-        )
+        sesli_uyari_switch = ft.Switch(value=True, active_color="#FF6D00", scale=0.75)
+        sesli_uyari_switch.on_change = sesli_switch_degisti
 
         def kalori_asimi_kontrol_et(tarih_str: str):
             hedef = who_hedefleri_hesapla()
@@ -1131,7 +1135,6 @@ def main(page: ft.Page):
                 secili_hazir = sv["hazir"].value
                 yazilan_metin = (sv["ozel_ad"].value or "").strip()
 
-                # Kullanıcı hazır listeden seçim yaptıysa direkt onun değerlerini doldur
                 if kaynak == "hazir" and secili_hazir and secili_hazir in HAZIR_BESINLER:
                     kal, prot, karb, yag, sek, sod = HAZIR_BESINLER[secili_hazir]
                     sv["ozel_kal"].value = str(round(kal * c, 1))
@@ -1153,7 +1156,6 @@ def main(page: ft.Page):
                     sv["bilgi"].value = f"✅ Hazır Menü ({c}x): {kisa} → {round(kal * c, 1)} kcal"
                     sv["bilgi"].color = "#00695C"
                 elif yazilan_metin:
-                    # Kullanıcı yazı yazdıysa hazır seçimi temizle ve metinden otomatik ölç
                     if kaynak == "yazi":
                         sv["hazir"].value = None
                     sonuc = metinden_besin_hesapla(yazilan_metin, c)
