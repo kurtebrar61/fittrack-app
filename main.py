@@ -60,6 +60,51 @@ KB_NUMBER = guvenli_enum(["KeyboardType"], "NUMBER", "number")
 
 BOS_PNG_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
 
+
+# SÜRÜM BAĞIMSIZ BUTON OLUŞTURUCULAR (ElevatedButton / OutlinedButton / TextButton yerine güvenli)
+def buton_yap(metin: str, ikon=None, bgcolor: str = "#00897B", color: str = "#FFFFFF", height=None, on_click=None):
+    icerik = []
+    if ikon is not None:
+        icerik.append(ft.Icon(ikon, color=color, size=18))
+    icerik.append(ft.Text(metin, color=color, weight=FONT_BOLD, size=13))
+    return ft.Container(
+        padding=ic_bosluk_simetrik(16, 10),
+        height=height,
+        border_radius=10,
+        bgcolor=bgcolor,
+        alignment=ALIGN_CENTER,
+        on_click=on_click,
+        shadow=ft.BoxShadow(blur_radius=4, color="#1F000000", offset=ft.Offset(0, 2)),
+        content=ft.Row(icerik, tight=True, spacing=6, alignment=MAIN_CENTER),
+    )
+
+
+def cerceveli_buton_yap(metin: str, ikon=None, height=None, on_click=None, kenar_renk: str = "#00897B", yazi_renk: str = "#00897B", style=None):
+    icerik = []
+    if ikon is not None:
+        icerik.append(ft.Icon(ikon, color=yazi_renk, size=18))
+    icerik.append(ft.Text(metin, color=yazi_renk, weight=FONT_BOLD, size=13))
+    return ft.Container(
+        padding=ic_bosluk_simetrik(14, 9),
+        height=height,
+        border_radius=10,
+        bgcolor="transparent",
+        border=kenarlik_yap(1.5, kenar_renk),
+        alignment=ALIGN_CENTER,
+        on_click=on_click,
+        content=ft.Row(icerik, tight=True, spacing=6, alignment=MAIN_CENTER),
+    )
+
+
+def metin_buton_yap(metin: str, on_click=None, renk: str = "#455A64"):
+    return ft.Container(
+        padding=ic_bosluk_simetrik(12, 8),
+        border_radius=8,
+        on_click=on_click,
+        content=ft.Text(metin, color=renk, weight=FONT_BOLD, size=13),
+    )
+
+
 DB_NAME = "who_fitrack.db"
 
 # Renk Paleti
@@ -826,7 +871,7 @@ def main(page: ft.Page):
         def bugune_don(e):
             tarih_guncelle_yeni(datetime.date.today())
 
-        # SÜRÜM BAĞIMSIZ TARİH SEÇİCİ (Flet 0.80+ DatePicker eksikliğine karşı güvenli)
+        # SÜRÜM BAĞIMSIZ TARİH SEÇİCİ
         manuel_tarih_tf = ft.TextField(
             label="Tarih (YYYY-AA-GG)",
             value=tarih_str_al(),
@@ -848,14 +893,14 @@ def main(page: ft.Page):
             title=ft.Text("Tarih Seçin"),
             content=ft.Column([
                 ft.Row([
-                    ft.OutlinedButton("Dün", on_click=lambda _: (bilesen_kapat(tarih_sec_dialog), tarih_guncelle_yeni(datetime.date.today() - datetime.timedelta(days=1)))),
-                    ft.OutlinedButton("Bugün", on_click=lambda _: (bilesen_kapat(tarih_sec_dialog), tarih_guncelle_yeni(datetime.date.today()))),
+                    cerceveli_buton_yap("Dün", on_click=lambda _: (bilesen_kapat(tarih_sec_dialog), tarih_guncelle_yeni(datetime.date.today() - datetime.timedelta(days=1)))),
+                    cerceveli_buton_yap("Bugün", on_click=lambda _: (bilesen_kapat(tarih_sec_dialog), tarih_guncelle_yeni(datetime.date.today()))),
                 ]),
                 manuel_tarih_tf,
             ], tight=True, spacing=10),
             actions=[
-                ft.TextButton("İptal", on_click=lambda _: bilesen_kapat(tarih_sec_dialog)),
-                ft.ElevatedButton("Uygula", bgcolor=RENK_ANA, color=RENK_BEYAZ, on_click=manuel_tarih_uygula),
+                metin_buton_yap("İptal", on_click=lambda _: bilesen_kapat(tarih_sec_dialog)),
+                buton_yap("Uygula", bgcolor=RENK_ANA, color=RENK_BEYAZ, on_click=manuel_tarih_uygula),
             ],
         )
 
@@ -1013,7 +1058,6 @@ def main(page: ft.Page):
                     "#26A69A",
                 ),
 
-                # ÜST BÖLÜM: GÜNLÜK DSÖ UYUM PUANI (0-100) + VKİ KARTI
                 ft.Row([
                     ft.Container(
                         width=350,
@@ -1065,7 +1109,6 @@ def main(page: ft.Page):
                     ),
                 ], wrap=True, spacing=12),
 
-                # ORTA BÖLÜM: ENERJİ & SU KARTLARI + ÖĞÜN BAZLI KALORİ DAĞILIMI
                 ft.Row([
                     ft.Column([
                         ft.Container(
@@ -1121,7 +1164,6 @@ def main(page: ft.Page):
                     ),
                 ], wrap=True, spacing=14, vertical_alignment=CROSS_START),
 
-                # 5'Lİ MAKRO & MİKRO KARTLARI
                 ft.Row([
                     makro_karti_olustur("Protein", top_prot, hedef["protein"], "g", "DSÖ: ≥0.83g/kg (%15)", IKON_SETI.FITNESS_CENTER, RENK_PROTEIN, "#EDE7F6"),
                     makro_karti_olustur("Karbonhidrat", top_karb, hedef["karbonhidrat"], "g", "DSÖ: Enerjinin %55'i", IKON_SETI.GRAIN, RENK_KARB, "#FFF3E0"),
@@ -1142,9 +1184,9 @@ def main(page: ft.Page):
                 ),
 
                 ft.Row([
-                    ft.ElevatedButton(
+                    buton_yap(
                         "DSÖ Analizli PDF Raporunu Oluştur",
-                        icon=IKON_SETI.PICTURE_AS_PDF,
+                        ikon=IKON_SETI.PICTURE_AS_PDF,
                         bgcolor="#D32F2F",
                         color=RENK_BEYAZ,
                         height=45,
@@ -1567,9 +1609,9 @@ def main(page: ft.Page):
                                 bgcolor=trafik["bg"],
                                 content=ft.Text(trafik["etiket"], color=trafik["fg"], weight=FONT_BOLD, size=11),
                             ),
-                            ft.ElevatedButton(
+                            buton_yap(
                                 "Seçili Güne Ekle",
-                                icon=IKON_SETI.FLASH_ON,
+                                ikon=IKON_SETI.FLASH_ON,
                                 bgcolor=RENK_ANA,
                                 color=RENK_BEYAZ,
                                 on_click=tek_tik_ekle(),
@@ -1656,9 +1698,9 @@ def main(page: ft.Page):
                 ft.Row([
                     barkod_gramaj_tf,
                     barkod_ogun_dd,
-                    ft.ElevatedButton(
+                    buton_yap(
                         "Seçili Tarihin Öğününe Ekle",
-                        icon=IKON_SETI.ADD_CIRCLE,
+                        ikon=IKON_SETI.ADD_CIRCLE,
                         bgcolor=RENK_PROTEIN,
                         color=RENK_BEYAZ,
                         height=46,
@@ -1685,7 +1727,7 @@ def main(page: ft.Page):
                 bildirim_goster("Fotoğraf yüklendi! Barkod net okunamadıysa rakamları kutuya yazıp Sorgula'ya basın.", "#EF6C00")
                 page.update()
 
-        # SÜRÜM BAĞIMSIZ DOSYA SEÇİCİ (Flet 0.80+ FilePicker eksikliğine karşı güvenli)
+        # SÜRÜM BAĞIMSIZ DOSYA SEÇİCİ
         kamera_picker = None
         try:
             if hasattr(ft, "FilePicker"):
@@ -1708,8 +1750,8 @@ def main(page: ft.Page):
                 dosya_yolu_tf,
             ], tight=True, spacing=8),
             actions=[
-                ft.TextButton("Kapat", on_click=lambda _: bilesen_kapat(dosya_sec_dialog)),
-                ft.ElevatedButton("Fotoğraftan Oku", bgcolor=RENK_PROTEIN, color=RENK_BEYAZ, on_click=lambda _: (bilesen_kapat(dosya_sec_dialog), gorsel_yolundan_coz(dosya_yolu_tf.value.strip()))),
+                metin_buton_yap("Kapat", on_click=lambda _: bilesen_kapat(dosya_sec_dialog)),
+                buton_yap("Fotoğraftan Oku", bgcolor=RENK_PROTEIN, color=RENK_BEYAZ, on_click=lambda _: (bilesen_kapat(dosya_sec_dialog), gorsel_yolundan_coz(dosya_yolu_tf.value.strip()))),
             ],
         )
 
@@ -1932,9 +1974,9 @@ def main(page: ft.Page):
             title=ft.Text("Sıfırlama İşlemini Onayla"),
             content=ft.Text("Sadece profil bilgilerini mi sıfırlamak istersiniz, yoksa tüm öğün, su ve favori geçmişini de mi temizlemek istersiniz?"),
             actions=[
-                ft.TextButton("İptal", on_click=lambda _: bilesen_kapat(onay_dialog)),
-                ft.ElevatedButton("Sadece Profili Sıfırla", bgcolor="#EF6C00", color=RENK_BEYAZ, on_click=sadece_profili_sifirla),
-                ft.ElevatedButton("Tüm Verileri Sıfırla", bgcolor=RENK_SEKER, color=RENK_BEYAZ, on_click=tum_verileri_sifirla),
+                metin_buton_yap("İptal", on_click=lambda _: bilesen_kapat(onay_dialog)),
+                buton_yap("Sadece Profili Sıfırla", bgcolor="#EF6C00", color=RENK_BEYAZ, on_click=sadece_profili_sifirla),
+                buton_yap("Tüm Verileri Sıfırla", bgcolor=RENK_SEKER, color=RENK_BEYAZ, on_click=tum_verileri_sifirla),
             ],
         )
 
@@ -1963,17 +2005,17 @@ def main(page: ft.Page):
                         ], wrap=True, spacing=12),
                         *satir_gorunumleri,
                         ft.Row([
-                            ft.ElevatedButton(
+                            buton_yap(
                                 "Seçili Öğüne Tümünü Kaydet",
-                                icon=IKON_SETI.CHECK_CIRCLE,
+                                ikon=IKON_SETI.CHECK_CIRCLE,
                                 bgcolor=RENK_ANA,
                                 color=RENK_BEYAZ,
                                 height=46,
                                 on_click=bes_satir_toplu_kaydet,
                             ),
-                            ft.OutlinedButton(
+                            cerceveli_buton_yap(
                                 "Satırları & Aramayı Temizle",
-                                icon=IKON_SETI.CLEAR_ALL,
+                                ikon=IKON_SETI.CLEAR_ALL,
                                 on_click=satirlari_temizle,
                             ),
                         ], wrap=True),
@@ -2005,8 +2047,8 @@ def main(page: ft.Page):
                             content=sablon_onizleme_text,
                         ),
                         ft.Row([
-                            ft.OutlinedButton("Tabak Makrolarını Hesapla", icon=IKON_SETI.CALCULATE, on_click=sablon_onizle_tiklandi),
-                            ft.ElevatedButton("Tabak Şablonunu Kaydet", icon=IKON_SETI.SAVE, bgcolor="#F57F17", color=RENK_BEYAZ, height=44, on_click=tabak_sablonu_kaydet),
+                            cerceveli_buton_yap("Tabak Makrolarını Hesapla", ikon=IKON_SETI.CALCULATE, on_click=sablon_onizle_tiklandi),
+                            buton_yap("Tabak Şablonunu Kaydet", ikon=IKON_SETI.SAVE, bgcolor="#F57F17", color=RENK_BEYAZ, height=44, on_click=tabak_sablonu_kaydet),
                         ], wrap=True),
                     ], spacing=10),
                 ),
@@ -2028,8 +2070,8 @@ def main(page: ft.Page):
                     content=ft.Column([
                         ft.Row([
                             barkod_no_tf,
-                            ft.ElevatedButton("Barkodu Sorgula", icon=IKON_SETI.SEARCH, bgcolor=RENK_PROTEIN, color=RENK_BEYAZ, height=48, on_click=lambda _: barkod_sorguyu_calistir()),
-                            ft.OutlinedButton("Fotoğraftan Barkod Oku", icon=IKON_SETI.CAMERA_ENHANCE, height=48, on_click=kamera_sec_tiklandi),
+                            buton_yap("Barkodu Sorgula", ikon=IKON_SETI.SEARCH, bgcolor=RENK_PROTEIN, color=RENK_BEYAZ, height=48, on_click=lambda _: barkod_sorguyu_calistir()),
+                            cerceveli_buton_yap("Fotoğraftan Barkod Oku", ikon=IKON_SETI.CAMERA_ENHANCE, height=48, on_click=kamera_sec_tiklandi, kenar_renk=RENK_PROTEIN, yazi_renk=RENK_PROTEIN),
                             barkod_onizleme_img,
                         ], wrap=True),
                     ], spacing=12),
@@ -2052,9 +2094,9 @@ def main(page: ft.Page):
                     content=ft.Column([
                         su_durum_text,
                         ft.Row([
-                            ft.ElevatedButton("+200 ml (1 Bardak)", icon=IKON_SETI.LOCAL_DRINK, bgcolor=RENK_SU, color=RENK_BEYAZ, on_click=lambda _: su_ekle(200)),
-                            ft.ElevatedButton("+500 ml (1 Şişe)", icon=IKON_SETI.WATER_DROP, bgcolor="#0277BD", color=RENK_BEYAZ, on_click=lambda _: su_ekle(500)),
-                            ft.OutlinedButton("-200 ml Geri Al", on_click=lambda _: su_ekle(-200)),
+                            buton_yap("+200 ml (1 Bardak)", ikon=IKON_SETI.LOCAL_DRINK, bgcolor=RENK_SU, color=RENK_BEYAZ, on_click=lambda _: su_ekle(200)),
+                            buton_yap("+500 ml (1 Şişe)", ikon=IKON_SETI.WATER_DROP, bgcolor="#0277BD", color=RENK_BEYAZ, on_click=lambda _: su_ekle(500)),
+                            cerceveli_buton_yap("-200 ml Geri Al", on_click=lambda _: su_ekle(-200), kenar_renk=RENK_SU, yazi_renk="#0277BD"),
                         ], wrap=True),
                     ], spacing=12),
                 ),
@@ -2067,7 +2109,7 @@ def main(page: ft.Page):
                         ft.Row([
                             egzersiz_tip_dd,
                             egzersiz_dk_tf,
-                            ft.ElevatedButton("Egzersiz Ekle", icon=IKON_SETI.ADD_CIRCLE, bgcolor=RENK_YAG, color=RENK_BEYAZ, height=46, on_click=egzersiz_kaydet_tiklandi),
+                            buton_yap("Egzersiz Ekle", ikon=IKON_SETI.ADD_CIRCLE, bgcolor=RENK_YAG, color=RENK_BEYAZ, height=46, on_click=egzersiz_kaydet_tiklandi),
                         ], wrap=True),
                         egzersiz_durum_text,
                     ], spacing=12),
@@ -2090,20 +2132,22 @@ def main(page: ft.Page):
                         ft.Row([p_ad, p_yas, p_cinsiyet], wrap=True),
                         ft.Row([p_boy, p_kilo, p_aktivite], wrap=True),
                         ft.Row([
-                            ft.ElevatedButton(
+                            buton_yap(
                                 "Kaydet ve DSÖ Analizini Hesapla",
-                                icon=IKON_SETI.CHECK_CIRCLE,
+                                ikon=IKON_SETI.CHECK_CIRCLE,
                                 bgcolor=RENK_ANA,
                                 color=RENK_BEYAZ,
                                 height=46,
                                 on_click=profil_kaydet_tiklandi,
                             ),
-                            ft.OutlinedButton(
+                            cerceveli_buton_yap(
                                 "Profili / Verileri Sıfırla",
-                                icon=IKON_SETI.RESTART_ALT,
+                                ikon=IKON_SETI.RESTART_ALT,
                                 style=ft.ButtonStyle(color=RENK_SEKER, side=ft.BorderSide(1.5, RENK_SEKER)),
                                 height=46,
                                 on_click=lambda _: bilesen_ac(onay_dialog),
+                                kenar_renk=RENK_SEKER,
+                                yazi_renk=RENK_SEKER,
                             ),
                         ], wrap=True),
                         profil_vki_sonuc_kutusu,
@@ -2199,17 +2243,19 @@ def main(page: ft.Page):
                             tarih_gosterge,
                         ]),
                     ),
-                    ft.ElevatedButton(
+                    buton_yap(
                         "Tarih Seç",
-                        icon=IKON_SETI.EDIT_CALENDAR,
+                        ikon=IKON_SETI.EDIT_CALENDAR,
                         bgcolor=RENK_BEYAZ,
                         color=RENK_ANA_KOYU,
                         on_click=tarih_sec_ac,
                     ),
-                    ft.OutlinedButton(
+                    cerceveli_buton_yap(
                         "Bugün",
                         style=ft.ButtonStyle(color=RENK_BEYAZ, side=ft.BorderSide(1.5, RENK_BEYAZ)),
                         on_click=bugune_don,
+                        kenar_renk=RENK_BEYAZ,
+                        yazi_renk=RENK_BEYAZ,
                     ),
                 ], wrap=True),
             ], alignment=MAIN_SPACE_BETWEEN, wrap=True),
