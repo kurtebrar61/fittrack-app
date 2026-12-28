@@ -9,6 +9,45 @@ import urllib.request
 import flet as ft
 from fpdf import FPDF
 
+
+# ==========================================
+# OTOMATİK YENİ UYGULAMA SİMGESİ (.ICO) ÜRETİCİ
+# ==========================================
+def uygulama_ikonu_olustur(dosya_adi: str = "fitrack_yeni.ico") -> str:
+    """Yeşil-turkuaz zemin üzerinde turuncu kalori alevi ve beyaz sağlık artısı içeren .ico üretir."""
+    yol = os.path.abspath(dosya_adi)
+    try:
+        from PIL import Image, ImageDraw
+
+        boyut = 256
+        img = Image.new("RGBA", (boyut, boyut), (0, 0, 0, 0))
+        ciz = ImageDraw.Draw(img)
+
+        # Dış turkuaz-yeşil daire ve açık halka
+        ciz.ellipse((10, 10, 246, 246), fill="#00897B", outline="#E0F2F1", width=8)
+        ciz.ellipse((26, 26, 230, 230), fill="#00695C")
+
+        # Ortada turuncu kalori alevi formu
+        alev_dis = [
+            (128, 44), (168, 92), (186, 134), (176, 178),
+            (148, 204), (108, 204), (80, 178), (70, 134), (88, 92)
+        ]
+        ciz.polygon(alev_dis, fill="#FF6D00")
+        ciz.ellipse((74, 114, 182, 206), fill="#FF6D00")
+
+        # İç sarı-turuncu parlama
+        ciz.ellipse((94, 132, 162, 198), fill="#FFB300")
+
+        # Ortada beyaz sağlık/beslenme artısı (+)
+        ciz.rounded_rectangle((120, 142, 136, 188), radius=4, fill="#FFFFFF")
+        ciz.rounded_rectangle((105, 157, 151, 173), radius=4, fill="#FFFFFF")
+
+        img.save(yol, format="ICO", sizes=[(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (16, 16)])
+    except Exception:
+        pass
+    return yol
+
+
 # ==========================================
 # FLET SÜRÜM UYUMLULUK KATMANI
 # ==========================================
@@ -45,18 +84,14 @@ def guvenli_enum(enum_isimleri, uye_adi: str, yedek=None):
 RENK_BEYAZ = ft.Colors.WHITE if hasattr(ft, "Colors") else ft.colors.WHITE
 IKON_SETI = ft.Icons if hasattr(ft, "Icons") else ft.icons
 
-FIT_CONTAIN = guvenli_enum(["BoxFit", "ImageFit"], "CONTAIN", "contain")
 SCROLL_AUTO = guvenli_enum(["ScrollMode"], "AUTO", "auto")
 THEME_LIGHT = guvenli_enum(["ThemeMode"], "LIGHT", "light")
-ALIGN_TEXT_CENTER = guvenli_enum(["TextAlign"], "CENTER", "center")
 FONT_BOLD = guvenli_enum(["FontWeight"], "BOLD", "bold")
 FONT_W600 = guvenli_enum(["FontWeight"], "W_600", "w600")
 MAIN_SPACE_BETWEEN = guvenli_enum(["MainAxisAlignment"], "SPACE_BETWEEN", "spaceBetween")
 MAIN_CENTER = guvenli_enum(["MainAxisAlignment"], "CENTER", "center")
 CROSS_CENTER = guvenli_enum(["CrossAxisAlignment"], "CENTER", "center")
 KB_NUMBER = guvenli_enum(["KeyboardType"], "NUMBER", "number")
-
-BOS_PNG_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
 
 
 def zarif_input(label: str, value: str = "", width=None, expand=False, keyboard_type=None, hint_text=None, prefix_icon=None, on_change=None):
@@ -277,18 +312,15 @@ def gunluk_dso_skoru_hesapla(top_kal: float, top_prot: float, top_seker: float, 
 
 
 def gunluk_seri_hesapla():
-    """DSÖ uyum puanı 55 ve üzeri olan ardışık gün serisini (streak) hesaplar."""
     hedef = who_hedefleri_hesapla()
     conn = sqlite3.connect(DB_NAME)
     cur = conn.cursor()
-
     bugun = datetime.date.today()
     seri = 0
 
     for gun_farki in range(0, 60):
         kontrol_tarih = bugun - datetime.timedelta(days=gun_farki)
         t_str = kontrol_tarih.strftime("%Y-%m-%d")
-
         cur.execute("SELECT COALESCE(SUM(kalori),0), COALESCE(SUM(protein),0), COALESCE(SUM(seker),0), COALESCE(SUM(sodyum_mg),0) FROM ogunler WHERE tarih = ?", (t_str,))
         kal, prot, sek, sod = cur.fetchone()
         cur.execute("SELECT COALESCE(su_ml, 0) FROM gunluk_aktivite WHERE tarih = ?", (t_str,))
@@ -309,21 +341,13 @@ def gunluk_seri_hesapla():
             break
 
     conn.close()
-
     if seri >= 7:
-        unvan = "Efsanevi DSÖ Disiplini"
-        renk = "#D84315"
+        return {"seri": seri, "unvan": "Efsanevi DSÖ Disiplini", "renk": "#D84315"}
     elif seri >= 3:
-        unvan = "Harika İvme"
-        renk = "#EF6C00"
+        return {"seri": seri, "unvan": "Harika İvme", "renk": "#EF6C00"}
     elif seri >= 1:
-        unvan = "Seri Başladı"
-        renk = "#2E7D32"
-    else:
-        unvan = "Yeni Seri Başlat"
-        renk = "#546E7A"
-
-    return {"seri": seri, "unvan": unvan, "renk": renk}
+        return {"seri": seri, "unvan": "Seri Başladı", "renk": "#2E7D32"}
+    return {"seri": seri, "unvan": "Yeni Seri Başlat", "renk": "#546E7A"}
 
 
 # ==========================================
@@ -476,26 +500,6 @@ HAZIR_BESINLER = {
 # ==========================================
 # 3. BARKOD SORGULAMA & PDF RAPOR
 # ==========================================
-def gorselden_barkod_coz(dosya_yolu: str):
-    try:
-        pil_mod = importlib.import_module("PIL.Image")
-        pyzbar_mod = importlib.import_module("pyzbar.pyzbar")
-        sonuclar = pyzbar_mod.decode(pil_mod.open(dosya_yolu))
-        if sonuclar:
-            return sonuclar[0].data.decode("utf-8")
-    except Exception:
-        pass
-    try:
-        cv2_mod = importlib.import_module("cv2")
-        detector = cv2_mod.barcode.BarcodeDetector()
-        ok, decoded_info, _, _ = detector.detectAndDecode(cv2_mod.imread(dosya_yolu))
-        if ok and decoded_info:
-            return next((k for k in decoded_info if k), None)
-    except Exception:
-        pass
-    return None
-
-
 def barkod_sorgula_api(barkod: str):
     url = f"https://world.openfoodfacts.org/api/v0/product/{barkod.strip()}.json"
     req = urllib.request.Request(url, headers={"User-Agent": "FiTrack-HealthApp/5.0"})
@@ -540,8 +544,6 @@ def pdf_rapor_olustur(tarih_str: str):
 
     top_kal = round(sum(x[2] for x in ogun_kayitlari), 1)
     top_prot = round(sum(x[3] for x in ogun_kayitlari), 1)
-    top_karb = round(sum(x[4] for x in ogun_kayitlari), 1)
-    top_yag = round(sum(x[5] for x in ogun_kayitlari), 1)
     top_seker = round(sum(x[6] for x in ogun_kayitlari), 1)
     top_sodyum = round(sum(x[7] for x in ogun_kayitlari), 1)
     skor = gunluk_dso_skoru_hesapla(top_kal, top_prot, top_seker, top_sodyum, akt[0], hedef)
@@ -551,7 +553,7 @@ def pdf_rapor_olustur(tarih_str: str):
     pdf.set_font("Arial", "B", 14)
     pdf.cell(0, 10, turkce_temizle(f"FiTrack - DSO Saglik ve Beslenme Raporu ({tarih_str})"), ln=True, align="C")
     pdf.set_font("Arial", "", 10)
-    pdf.cell(0, 7, turkce_temizle(f"DSO Uyum Puani: {skor['puan']}/100 ({skor['durum']}) | Seri (Streak): {seri_b['seri']} Gun | VKI: {vki_b['vki']}"), ln=True)
+    pdf.cell(0, 7, turkce_temizle(f"DSO Uyum Puani: {skor['puan']}/100 ({skor['durum']}) | Seri: {seri_b['seri']} Gun | VKI: {vki_b['vki']}"), ln=True)
     pdf.cell(0, 7, turkce_temizle(f"Danisan: {hedef['ad']} | Enerji: {top_kal}/{hedef['kalori']} kcal | Protein: {top_prot}/{hedef['protein']}g | Su: {akt[0]}/{hedef['su_ml']} ml"), ln=True)
     pdf.ln(3)
     for ogun, besin, kal, prot, karb, yag, sek, sod in ogun_kayitlari:
@@ -610,8 +612,11 @@ def ogun_rozet_rengi(ogun_tipi: str):
 # ==========================================
 def main(page: ft.Page):
     try:
+        ikon_yolu = uygulama_ikonu_olustur("fitrack_yeni.ico")
         veritabani_hazirla()
         page.title = "FiTrack - Beslenme ve Kalori Yakım Takibi"
+        if hasattr(page, "window") and hasattr(page.window, "icon"):
+            page.window.icon = ikon_yolu
         page.theme_mode = THEME_LIGHT
         page.bgcolor = RENK_ARKA_PLAN
         page.theme = ft.Theme(color_scheme_seed=RENK_ANA, use_material3=True)
@@ -761,30 +766,25 @@ def main(page: ft.Page):
             ozet_kart_alani.controls.extend([
                 sekme_gorsel_banner(f"DSÖ Sağlık Analizi ({t_str})", f"Danışan: {hedef['ad']} • VKİ: {vki_b['vki']} kg/m²",
                                     IKON_SETI.LOCAL_FIRE_DEPARTMENT, "#00796B", "#26A69A"),
-
-                # GÜNLÜK SERİ (STREAK) & DSÖ UYUM PUANI KARTI
                 ft.Container(
                     padding=13, border_radius=12, bgcolor=skor["arka"], border=kenarlik_yap(1.3, skor["renk"]),
-                    content=ft.Column([
-                        ft.Row([
-                            ft.Container(width=58, height=58, border_radius=29, bgcolor=skor["renk"], alignment=ALIGN_CENTER,
-                                         content=ft.Column([ft.Text(f"{skor['puan']}", size=18, weight=FONT_BOLD, color=RENK_BEYAZ),
-                                                            ft.Text("/100", size=9, color=RENK_BEYAZ)], horizontal_alignment=CROSS_CENTER, spacing=0)),
-                            ft.Column([
-                                ft.Row([
-                                    ft.Text("DSÖ Uyum Puanı", size=11, weight=FONT_BOLD, color="#455A64"),
-                                    ft.Container(
-                                        padding=ic_bosluk_simetrik(8, 3), border_radius=12, bgcolor=seri_b["renk"],
-                                        content=ft.Text(f"🔥 {seri_b['seri']} Günlük Seri • {seri_b['unvan']}", size=10, weight=FONT_BOLD, color=RENK_BEYAZ),
-                                    ),
-                                ], wrap=True, spacing=6),
-                                ft.Text(skor["durum"], size=14, weight=FONT_BOLD, color=skor["renk"]),
-                                ft.Text(skor["aciklama"], size=11, color="#263238"),
-                            ], expand=True, spacing=3),
-                        ], spacing=10),
-                    ]),
+                    content=ft.Row([
+                        ft.Container(width=58, height=58, border_radius=29, bgcolor=skor["renk"], alignment=ALIGN_CENTER,
+                                     content=ft.Column([ft.Text(f"{skor['puan']}", size=18, weight=FONT_BOLD, color=RENK_BEYAZ),
+                                                        ft.Text("/100", size=9, color=RENK_BEYAZ)], horizontal_alignment=CROSS_CENTER, spacing=0)),
+                        ft.Column([
+                            ft.Row([
+                                ft.Text("DSÖ Uyum Puanı", size=11, weight=FONT_BOLD, color="#455A64"),
+                                ft.Container(
+                                    padding=ic_bosluk_simetrik(8, 3), border_radius=12, bgcolor=seri_b["renk"],
+                                    content=ft.Text(f"🔥 {seri_b['seri']} Günlük Seri • {seri_b['unvan']}", size=10, weight=FONT_BOLD, color=RENK_BEYAZ),
+                                ),
+                            ], wrap=True, spacing=6),
+                            ft.Text(skor["durum"], size=14, weight=FONT_BOLD, color=skor["renk"]),
+                            ft.Text(skor["aciklama"], size=11, color="#263238"),
+                        ], expand=True, spacing=3),
+                    ], spacing=10),
                 ),
-
                 ft.Container(
                     padding=13, border_radius=12, bgcolor=vki_b["arka_renk"], border=kenarlik_yap(1.3, vki_b["renk"]),
                     content=ft.Row([
