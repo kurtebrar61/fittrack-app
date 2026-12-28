@@ -77,7 +77,6 @@ def fotograftan_barkod_oku(dosya_yolu: str):
         import cv2
         import numpy as np
 
-        # Türkçe karakter içeren dosya yollarını sorunsuz okumak için numpy buffer kullanımı
         veri = np.fromfile(dosya_yolu, dtype=np.uint8)
         goruntu = cv2.imdecode(veri, cv2.IMREAD_COLOR)
         if goruntu is None:
@@ -86,7 +85,6 @@ def fotograftan_barkod_oku(dosya_yolu: str):
         dedektor = cv2.barcode.BarcodeDetector()
         sonuc = dedektor.detectAndDecode(goruntu)
 
-        # OpenCV sürümüne göre 3 veya 4 elemanlı tuple dönebilir
         decoded_info = sonuc[1] if len(sonuc) == 4 else sonuc[0]
         if decoded_info:
             for kod in decoded_info:
@@ -94,7 +92,6 @@ def fotograftan_barkod_oku(dosya_yolu: str):
                 if temiz_kod:
                     return {"basarili": True, "barkod": temiz_kod}
 
-        # İlk denemede okunmazsa gri tonlama ve kontrast artırarak tekrar dene
         gri = cv2.cvtColor(goruntu, cv2.COLOR_BGR2GRAY)
         sonuc2 = dedektor.detectAndDecode(gri)
         decoded_info2 = sonuc2[1] if len(sonuc2) == 4 else sonuc2[0]
@@ -109,6 +106,25 @@ def fotograftan_barkod_oku(dosya_yolu: str):
         return {"basarili": False, "hata": "OpenCV yüklü değil. Terminalde 'pip install opencv-python' çalıştırın."}
     except Exception as ex:
         return {"basarili": False, "hata": f"Barkod tarama hatası: {ex}"}
+
+
+def masaustu_dosya_sec_dialog() -> str:
+    """Flet FilePicker desteklenmeyen sürümlerde kırmızı hata çıkarmadan Windows dosya seçicisini açar."""
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+
+        kok = tk.Tk()
+        kok.withdraw()
+        kok.attributes("-topmost", True)
+        secilen = filedialog.askopenfilename(
+            title="Barkod Fotoğrafı Seçin",
+            filetypes=[("Görsel Dosyaları", "*.jpg *.jpeg *.png *.bmp *.webp"), ("Tüm Dosyalar", "*.*")],
+        )
+        kok.destroy()
+        return secilen or ""
+    except Exception:
+        return ""
 
 
 # ==========================================
@@ -707,11 +723,10 @@ def main(page: ft.Page):
             bildirim_goster("🔊 Sesli kalori asistanı açıldı." if sesli_asistan_aktif["durum"] else "🔇 Sesli kalori asistanı kapatıldı.")
 
         sesli_uyari_switch = ft.Switch(
-            value=True, active_color="#FF6D00", on_change=sesli_switch_degisti, scale=0.8
+            value=True, active_color="#FF6D00", on_change=sesli_switch_degisti, scale=0.75
         )
 
         def kalori_asimi_kontrol_et(tarih_str: str):
-            """Öğün eklendikten sonra toplam kaloriyi DSÖ hedefiyle karşılaştırıp gerekirse sesli uyarır."""
             hedef = who_hedefleri_hesapla()
             top_kal = gunluk_toplam_kalori_getir(tarih_str)
             limit = hedef["kalori"]
@@ -1158,13 +1173,14 @@ def main(page: ft.Page):
 
         yenile_fonksiyonlari.append(favorileri_yukle)
 
-        # SEKME 4: BARKOD (MANUEL + FOTOĞRAFTAN BARKOD TARAMA)
+        # SEKME 4: BARKOD (HATASIZ FOTOĞRAFTAN BARKOD TARAMA + MANUEL SORGULAMA)
         bulunan_urun = {}
         barkod_no_tf = zarif_input("Barkod Numarası", hint_text="869... veya fotoğraftan seçin", keyboard_type=KB_NUMBER, expand=True)
+        barkod_foto_yol_tf = zarif_input("Fotoğraf Dosya Yolu (Opsiyonel)", hint_text="Örn: C:\\Users\\...\\barkod.jpg", expand=True)
         barkod_gram_tf = zarif_input("Miktar (g)", value="100", width=95, keyboard_type=KB_NUMBER)
         barkod_ogun_dd = zarif_dropdown("Öğün", value="Ara Öğün", expand=True,
                                         options=[ft.dropdown.Option(x) for x in ("Kahvaltı", "Öğle Yemeği", "Akşam Yemeği", "Ara Öğün")])
-        barkod_foto_durum = ft.Text("📷 İpucu: Ürün ambalajındaki barkod fotoğrafını seçerek otomatik okutabilirsiniz.", size=11, color="#546E7A")
+        barkod_foto_durum = ft.Text("📷 Ürün barkod fotoğrafını seçin veya dosya yolunu yapıştırın.", size=11, color="#546E7A")
         barkod_sonuc_kutusu = ft.Container(visible=False, padding=12, border_radius=12, bgcolor=RENK_BEYAZ)
 
         def barkod_kaydet(e):
@@ -1208,19 +1224,17 @@ def main(page: ft.Page):
             ], spacing=8)
             page.update()
 
-        def barkod_fotograf_secildi(e):
-            if not e.files:
+        def gorsel_yolundan_barkod_isle(dosya_yolu: str):
+            temiz_yol = dosya_yolu.strip().strip('"').strip("'")
+            if not temiz_yol:
+                bildirim_goster("Lütfen geçerli bir fotoğraf seçin.", RENK_SEKER)
                 return
-            dosya = e.files[0]
-            dosya_yolu = getattr(dosya, "path", None)
-            if not dosya_yolu:
-                bildirim_goster("Dosya yolu alınamadı.", RENK_SEKER); return
-
-            barkod_foto_durum.value = f"🔍 Taranıyor: {dosya.name}..."
+            barkod_foto_yol_tf.value = temiz_yol
+            barkod_foto_durum.value = f"🔍 Taranıyor: {os.path.basename(temiz_yol)}..."
             barkod_foto_durum.color = RENK_PROTEIN
             page.update()
 
-            tarama = fotograftan_barkod_oku(dosya_yolu)
+            tarama = fotograftan_barkod_oku(temiz_yol)
             if tarama["basarili"]:
                 okunan_kod = tarama["barkod"]
                 barkod_no_tf.value = okunan_kod
@@ -1233,18 +1247,14 @@ def main(page: ft.Page):
                 barkod_foto_durum.color = RENK_SEKER
                 page.update()
 
-        barkod_file_picker = ft.FilePicker(on_result=barkod_fotograf_secildi)
-        page.overlay.append(barkod_file_picker)
-
         def barkod_foto_buton_tiklandi(e):
-            try:
-                barkod_file_picker.pick_files(
-                    dialog_title="Barkod Fotoğrafı Seçin",
-                    allow_multiple=False,
-                    allowed_extensions=["jpg", "jpeg", "png", "bmp", "webp"]
-                )
-            except Exception as ex:
-                bildirim_goster(f"Dosya seçici açılamadı: {ex}", RENK_SEKER)
+            secilen_yol = masaustu_dosya_sec_dialog()
+            if secilen_yol:
+                gorsel_yolundan_barkod_isle(secilen_yol)
+            elif barkod_foto_yol_tf.value.strip():
+                gorsel_yolundan_barkod_isle(barkod_foto_yol_tf.value)
+            else:
+                bildirim_goster("Dosya seçilmedi. Aşağıdaki kutuya fotoğraf yolunu da yazabilirsiniz.", "#EF6C00")
 
         # SEKME 5: SU & EGZERSİZ
         su_durum_text = ft.Text(size=14, weight=FONT_BOLD, color="#0277BD")
@@ -1363,13 +1373,15 @@ def main(page: ft.Page):
             ft.Divider(height=10), favori_liste_kolon,
         ], spacing=8, visible=False)
         s4 = ft.Column([
-            sekme_gorsel_banner("Akıllı Barkod & Fotoğraf Tarayıcı", "Barkod numarası girin veya ürün fotoğrafını yükleyin", IKON_SETI.QR_CODE_SCANNER, "#5E35B1", "#7E57C2"),
+            sekme_gorsel_banner("Akıllı Barkod & Fotoğraf Tarayıcı", "Barkod fotoğrafı seçin veya barkod numarasını girin", IKON_SETI.QR_CODE_SCANNER, "#5E35B1", "#7E57C2"),
             ft.Container(
                 padding=10, border_radius=12, bgcolor=RENK_BEYAZ, border=kenarlik_yap(1.2, "#D1C4E9"),
                 content=ft.Column([
                     ft.Row([
                         buton_yap("Fotoğraftan Barkod Seç", ikon=IKON_SETI.PHOTO_CAMERA, bgcolor="#00897B", color=RENK_BEYAZ, height=38, on_click=barkod_foto_buton_tiklandi),
-                    ]),
+                        cerceveli_buton_yap("Yolu Tara", ikon=IKON_SETI.DOCUMENT_SCANNER, height=38, on_click=lambda _: gorsel_yolundan_barkod_isle(barkod_foto_yol_tf.value)),
+                    ], wrap=True, spacing=6),
+                    barkod_foto_yol_tf,
                     barkod_foto_durum,
                 ], spacing=6),
             ),
@@ -1423,6 +1435,7 @@ def main(page: ft.Page):
                                 ft.Text(ad, size=11, weight=FONT_BOLD, color=RENK_BEYAZ if aktif else "#37474F")], spacing=4, tight=True),
             ))
 
+        # ÜST BAR: Seri rozeti sağ üstte net görünür; Sesli Uyarı alt satıra dengeli yerleştirildi
         ust_bar = ft.Container(
             padding=ic_bosluk_simetrik(14, 12),
             border_radius=ft.BorderRadius(0, 0, 18, 18) if hasattr(ft, "BorderRadius") else None,
@@ -1435,32 +1448,30 @@ def main(page: ft.Page):
                         ft.Column([ft.Text("FiTrack", size=17, weight=FONT_BOLD, color=RENK_BEYAZ),
                                    ft.Text("Beslenme & Kalori Yakımı", size=10, color="#E0F2F1")], spacing=0),
                     ], spacing=8),
-                    ft.Row([
-                        ft.Container(
-                            padding=ic_bosluk_simetrik(8, 2), border_radius=14, bgcolor="#26FFFFFF",
-                            content=ft.Row([
-                                ft.Icon(IKON_SETI.VOLUME_UP, color=RENK_BEYAZ, size=14),
-                                ft.Text("Sesli Uyarı", size=10, weight=FONT_BOLD, color=RENK_BEYAZ),
-                                sesli_uyari_switch,
-                            ], spacing=2, tight=True),
-                        ),
-                        ft.Container(
-                            padding=ic_bosluk_simetrik(10, 5), border_radius=14, bgcolor="#FF6D00",
-                            shadow=ft.BoxShadow(blur_radius=4, color="#26000000", offset=ft.Offset(0, 2)),
-                            content=ust_seri_yazi,
-                        ),
-                    ], spacing=6),
+                    ft.Container(
+                        padding=ic_bosluk_simetrik(10, 5), border_radius=14, bgcolor="#FF6D00",
+                        shadow=ft.BoxShadow(blur_radius=4, color="#26000000", offset=ft.Offset(0, 2)),
+                        content=ust_seri_yazi,
+                    ),
                 ], alignment=MAIN_SPACE_BETWEEN),
                 ft.Row([
-                    ft.Container(padding=ic_bosluk_simetrik(10, 6), border_radius=8, bgcolor=RENK_BEYAZ,
+                    ft.Container(padding=ic_bosluk_simetrik(9, 6), border_radius=8, bgcolor=RENK_BEYAZ,
                                  on_click=lambda _: (setattr(manuel_tarih_tf, "value", tarih_str_al()), bilesen_ac(tarih_sec_dialog)),
-                                 content=ft.Row([ft.Icon(IKON_SETI.CALENDAR_TODAY, size=14, color=RENK_ANA_KOYU),
+                                 content=ft.Row([ft.Icon(IKON_SETI.CALENDAR_TODAY, size=13, color=RENK_ANA_KOYU),
                                                  ft.Text("Tarih Seç", size=11, weight=FONT_BOLD, color=RENK_ANA_KOYU)], spacing=4, tight=True)),
-                    ft.Container(padding=ic_bosluk_simetrik(10, 6), border_radius=8, bgcolor="#2EFFFFFF",
+                    ft.Container(padding=ic_bosluk_simetrik(9, 6), border_radius=8, bgcolor="#2EFFFFFF",
                                  border=kenarlik_yap(1, "#80FFFFFF"), on_click=lambda _: tarih_guncelle_yeni(datetime.date.today()),
                                  content=ft.Text("Bugün", size=11, weight=FONT_BOLD, color=RENK_BEYAZ)),
                     tarih_gosterge,
-                ], spacing=8),
+                    ft.Container(
+                        padding=ic_bosluk_simetrik(7, 1), border_radius=12, bgcolor="#26FFFFFF",
+                        content=ft.Row([
+                            ft.Icon(IKON_SETI.VOLUME_UP, color=RENK_BEYAZ, size=13),
+                            ft.Text("Sesli", size=10, weight=FONT_BOLD, color=RENK_BEYAZ),
+                            sesli_uyari_switch,
+                        ], spacing=2, tight=True),
+                    ),
+                ], wrap=True, spacing=6, alignment=MAIN_SPACE_BETWEEN),
             ], spacing=10),
         )
 
