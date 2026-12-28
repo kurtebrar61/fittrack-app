@@ -276,6 +276,56 @@ def gunluk_dso_skoru_hesapla(top_kal: float, top_prot: float, top_seker: float, 
             "aciklama": "Kalori dengesi, aşırı şeker/sodyum veya düşük su tüketimi nedeniyle skor düşük."}
 
 
+def gunluk_seri_hesapla():
+    """DSÖ uyum puanı 55 ve üzeri olan ardışık gün serisini (streak) hesaplar."""
+    hedef = who_hedefleri_hesapla()
+    conn = sqlite3.connect(DB_NAME)
+    cur = conn.cursor()
+
+    bugun = datetime.date.today()
+    seri = 0
+
+    for gun_farki in range(0, 60):
+        kontrol_tarih = bugun - datetime.timedelta(days=gun_farki)
+        t_str = kontrol_tarih.strftime("%Y-%m-%d")
+
+        cur.execute("SELECT COALESCE(SUM(kalori),0), COALESCE(SUM(protein),0), COALESCE(SUM(seker),0), COALESCE(SUM(sodyum_mg),0) FROM ogunler WHERE tarih = ?", (t_str,))
+        kal, prot, sek, sod = cur.fetchone()
+        cur.execute("SELECT COALESCE(su_ml, 0) FROM gunluk_aktivite WHERE tarih = ?", (t_str,))
+        row = cur.fetchone()
+        su = row[0] if row else 0
+
+        if kal == 0 and su == 0:
+            if gun_farki == 0:
+                continue
+            break
+
+        skor = gunluk_dso_skoru_hesapla(kal, prot, sek, sod, su, hedef)["puan"]
+        if skor >= 55:
+            seri += 1
+        else:
+            if gun_farki == 0:
+                continue
+            break
+
+    conn.close()
+
+    if seri >= 7:
+        unvan = "Efsanevi DSÖ Disiplini"
+        renk = "#D84315"
+    elif seri >= 3:
+        unvan = "Harika İvme"
+        renk = "#EF6C00"
+    elif seri >= 1:
+        unvan = "Seri Başladı"
+        renk = "#2E7D32"
+    else:
+        unvan = "Yeni Seri Başlat"
+        renk = "#546E7A"
+
+    return {"seri": seri, "unvan": unvan, "renk": renk}
+
+
 # ==========================================
 # 2. TÜRK & DÜNYA MUTFAĞI BESİN VERİTABANI (140 ÇEŞİT)
 # ==========================================
@@ -479,6 +529,7 @@ def turkce_temizle(metin: str) -> str:
 def pdf_rapor_olustur(tarih_str: str):
     hedef = who_hedefleri_hesapla()
     vki_b = hedef["vki_bilgi"]
+    seri_b = gunluk_seri_hesapla()
     conn = sqlite3.connect(DB_NAME)
     cur = conn.cursor()
     cur.execute("SELECT ogun_tipi, besin_adi, kalori, protein, karbonhidrat, yag, seker, sodyum_mg FROM ogunler WHERE tarih = ?", (tarih_str,))
@@ -500,8 +551,8 @@ def pdf_rapor_olustur(tarih_str: str):
     pdf.set_font("Arial", "B", 14)
     pdf.cell(0, 10, turkce_temizle(f"FiTrack - DSO Saglik ve Beslenme Raporu ({tarih_str})"), ln=True, align="C")
     pdf.set_font("Arial", "", 10)
-    pdf.cell(0, 7, turkce_temizle(f"DSO Uyum Puani: {skor['puan']}/100 ({skor['durum']}) | Danisan: {hedef['ad']} | VKI: {vki_b['vki']} ({vki_b['kategori']})"), ln=True)
-    pdf.cell(0, 7, turkce_temizle(f"Enerji: {top_kal}/{hedef['kalori']} kcal | Protein: {top_prot}/{hedef['protein']}g | Su: {akt[0]}/{hedef['su_ml']} ml"), ln=True)
+    pdf.cell(0, 7, turkce_temizle(f"DSO Uyum Puani: {skor['puan']}/100 ({skor['durum']}) | Seri (Streak): {seri_b['seri']} Gun | VKI: {vki_b['vki']}"), ln=True)
+    pdf.cell(0, 7, turkce_temizle(f"Danisan: {hedef['ad']} | Enerji: {top_kal}/{hedef['kalori']} kcal | Protein: {top_prot}/{hedef['protein']}g | Su: {akt[0]}/{hedef['su_ml']} ml"), ln=True)
     pdf.ln(3)
     for ogun, besin, kal, prot, karb, yag, sek, sod in ogun_kayitlari:
         pdf.cell(0, 6, turkce_temizle(f"[{ogun}] {besin} -> {kal} kcal | P:{prot}g K:{karb}g Y:{yag}g"), ln=True)
@@ -619,7 +670,14 @@ def main(page: ft.Page):
             page.snack_bar = sb
             bilesen_ac(sb)
 
-        tarih_gosterge = ft.Text(value=f"{secili_tarih.strftime('%d.%m.%Y')} • Bugün", size=12, weight=FONT_BOLD, color=RENK_BEYAZ)
+        tarih_gosterge = ft.Text(value=f"{secili_tarih.strftime('%d.%m.%Y')} • Bugün", size=11, weight=FONT_BOLD, color=RENK_BEYAZ)
+        ust_seri_yazi = ft.Text("🔥 0 Gün Seri", size=11, weight=FONT_BOLD, color=RENK_BEYAZ)
+
+        def ust_seri_guncelle():
+            sb = gunluk_seri_hesapla()
+            ust_seri_yazi.value = f"🔥 {sb['seri']} Gün Seri"
+
+        yenile_fonksiyonlari.append(ust_seri_guncelle)
 
         def tarih_guncelle_yeni(yeni_tarih: datetime.date):
             nonlocal secili_tarih
@@ -669,6 +727,7 @@ def main(page: ft.Page):
             ozet_kart_alani.controls.clear()
             hedef = who_hedefleri_hesapla()
             vki_b = hedef["vki_bilgi"]
+            seri_b = gunluk_seri_hesapla()
             t_str = tarih_str_al()
 
             conn = sqlite3.connect(DB_NAME)
@@ -702,17 +761,30 @@ def main(page: ft.Page):
             ozet_kart_alani.controls.extend([
                 sekme_gorsel_banner(f"DSÖ Sağlık Analizi ({t_str})", f"Danışan: {hedef['ad']} • VKİ: {vki_b['vki']} kg/m²",
                                     IKON_SETI.LOCAL_FIRE_DEPARTMENT, "#00796B", "#26A69A"),
+
+                # GÜNLÜK SERİ (STREAK) & DSÖ UYUM PUANI KARTI
                 ft.Container(
                     padding=13, border_radius=12, bgcolor=skor["arka"], border=kenarlik_yap(1.3, skor["renk"]),
-                    content=ft.Row([
-                        ft.Container(width=58, height=58, border_radius=29, bgcolor=skor["renk"], alignment=ALIGN_CENTER,
-                                     content=ft.Column([ft.Text(f"{skor['puan']}", size=18, weight=FONT_BOLD, color=RENK_BEYAZ),
-                                                        ft.Text("/100", size=9, color=RENK_BEYAZ)], horizontal_alignment=CROSS_CENTER, spacing=0)),
-                        ft.Column([ft.Text("Günlük DSÖ Uyum Puanı", size=11, weight=FONT_BOLD, color="#455A64"),
-                                   ft.Text(skor["durum"], size=14, weight=FONT_BOLD, color=skor["renk"]),
-                                   ft.Text(skor["aciklama"], size=11, color="#263238")], expand=True, spacing=2),
-                    ], spacing=10),
+                    content=ft.Column([
+                        ft.Row([
+                            ft.Container(width=58, height=58, border_radius=29, bgcolor=skor["renk"], alignment=ALIGN_CENTER,
+                                         content=ft.Column([ft.Text(f"{skor['puan']}", size=18, weight=FONT_BOLD, color=RENK_BEYAZ),
+                                                            ft.Text("/100", size=9, color=RENK_BEYAZ)], horizontal_alignment=CROSS_CENTER, spacing=0)),
+                            ft.Column([
+                                ft.Row([
+                                    ft.Text("DSÖ Uyum Puanı", size=11, weight=FONT_BOLD, color="#455A64"),
+                                    ft.Container(
+                                        padding=ic_bosluk_simetrik(8, 3), border_radius=12, bgcolor=seri_b["renk"],
+                                        content=ft.Text(f"🔥 {seri_b['seri']} Günlük Seri • {seri_b['unvan']}", size=10, weight=FONT_BOLD, color=RENK_BEYAZ),
+                                    ),
+                                ], wrap=True, spacing=6),
+                                ft.Text(skor["durum"], size=14, weight=FONT_BOLD, color=skor["renk"]),
+                                ft.Text(skor["aciklama"], size=11, color="#263238"),
+                            ], expand=True, spacing=3),
+                        ], spacing=10),
+                    ]),
                 ),
+
                 ft.Container(
                     padding=13, border_radius=12, bgcolor=vki_b["arka_renk"], border=kenarlik_yap(1.3, vki_b["renk"]),
                     content=ft.Row([
@@ -1195,7 +1267,11 @@ def main(page: ft.Page):
                         ft.Column([ft.Text("FiTrack", size=17, weight=FONT_BOLD, color=RENK_BEYAZ),
                                    ft.Text("Beslenme & Kalori Yakımı", size=10, color="#E0F2F1")], spacing=0),
                     ], spacing=8),
-                    tarih_gosterge,
+                    ft.Container(
+                        padding=ic_bosluk_simetrik(10, 5), border_radius=14, bgcolor="#FF6D00",
+                        shadow=ft.BoxShadow(blur_radius=4, color="#26000000", offset=ft.Offset(0, 2)),
+                        content=ust_seri_yazi,
+                    ),
                 ], alignment=MAIN_SPACE_BETWEEN),
                 ft.Row([
                     ft.Container(padding=ic_bosluk_simetrik(10, 6), border_radius=8, bgcolor=RENK_BEYAZ,
@@ -1205,6 +1281,7 @@ def main(page: ft.Page):
                     ft.Container(padding=ic_bosluk_simetrik(10, 6), border_radius=8, bgcolor="#2EFFFFFF",
                                  border=kenarlik_yap(1, "#80FFFFFF"), on_click=lambda _: tarih_guncelle_yeni(datetime.date.today()),
                                  content=ft.Text("Bugün", size=11, weight=FONT_BOLD, color=RENK_BEYAZ)),
+                    tarih_gosterge,
                 ], spacing=8),
             ], spacing=10),
         )
