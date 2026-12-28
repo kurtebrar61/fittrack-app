@@ -45,7 +45,7 @@ def uygulama_ikonu_olustur(dosya_adi: str = "fitrack_yeni.ico") -> str:
 
 
 # ==========================================
-# SESLİ ASİSTAN & GELİŞMİŞ BARKOD OKUYUCU (FOTOĞRAF + CANLI KAMERA)
+# SESLİ ASİSTAN
 # ==========================================
 def sesli_uyari_soyle(mesaj: str):
     """Uygulama arayüzünü dondurmadan arka planda sesli uyarı verir."""
@@ -70,146 +70,6 @@ def sesli_uyari_soyle(mesaj: str):
                 pass
 
     threading.Thread(target=_konus, daemon=True).start()
-
-
-def goruntuden_barkod_coz_cv(goruntu) -> str:
-    """OpenCV ve varsa pyzbar kullanarak tek bir BGR karesinden barkod numarasını çözer."""
-    if goruntu is None:
-        return ""
-
-    # 1) Varsa pyzbar ile hızlı ve yüksek toleranslı okuma
-    try:
-        from pyzbar.pyzbar import decode as pyzbar_decode
-        for obj in pyzbar_decode(goruntu):
-            kod = obj.data.decode("utf-8", errors="ignore").strip()
-            if kod:
-                return kod
-    except Exception:
-        pass
-
-    # 2) OpenCV BarcodeDetector (normal, gri tonlama, kontrastlı ve döndürülmüş)
-    try:
-        import cv2
-        dedektor = cv2.barcode.BarcodeDetector()
-        gri = cv2.cvtColor(goruntu, cv2.COLOR_BGR2GRAY)
-        kontrast = cv2.equalizeHist(gri)
-
-        adaylar = [
-            goruntu,
-            gri,
-            kontrast,
-            cv2.rotate(gri, cv2.ROTATE_90_CLOCKWISE),
-            cv2.rotate(gri, cv2.ROTATE_90_COUNTERCLOCKWISE),
-        ]
-        for img_test in adaylar:
-            sonuc = dedektor.detectAndDecode(img_test)
-            decoded_info = sonuc[1] if len(sonuc) == 4 else sonuc[0]
-            if decoded_info:
-                for kod in decoded_info:
-                    temiz_kod = str(kod).strip()
-                    if temiz_kod:
-                        return temiz_kod
-    except Exception:
-        pass
-
-    return ""
-
-
-def fotograftan_barkod_oku(dosya_yolu: str):
-    """Seçilen fotoğraftaki barkod çizgilerini tarayıp barkod numarasını döndürür."""
-    try:
-        import cv2
-        import numpy as np
-
-        veri = np.fromfile(dosya_yolu, dtype=np.uint8)
-        goruntu = cv2.imdecode(veri, cv2.IMREAD_COLOR)
-        if goruntu is None:
-            return {"basarili": False, "hata": "Görsel dosyası okunamadı."}
-
-        kod = goruntuden_barkod_coz_cv(goruntu)
-        if kod:
-            return {"basarili": True, "barkod": kod}
-
-        return {"basarili": False, "hata": "Fotoğrafta net bir barkod algılanamadı. Barkodun düz ve net göründüğü bir fotoğraf seçin."}
-    except ImportError:
-        return {"basarili": False, "hata": "OpenCV yüklü değil. Terminalde 'pip install opencv-python' çalıştırın."}
-    except Exception as ex:
-        return {"basarili": False, "hata": f"Barkod tarama hatası: {ex}"}
-
-
-def canli_kameradan_barkod_tara(on_bulundu, on_durum, durdur_olayi: threading.Event):
-    """Bilgisayar/cihaz kamerasını açıp canlı olarak barkod okur; barkod yakalanınca pencereyi kapatır."""
-    try:
-        import cv2
-    except ImportError:
-        on_durum("kamera_yok", "Canlı kamera için OpenCV gerekli. Fotoğraf/Kamera seçici açılıyor...")
-        return
-
-    cap = cv2.VideoCapture(0)
-    if not cap or not cap.isOpened():
-        on_durum("kamera_yok", "Doğrudan kamera akışı açılamadı. Telefon kamerası / galeri seçici açılıyor...")
-        return
-
-    on_durum("aktif", "📷 Kamera açık! Barkodu kameraya yaklaştırın (Çıkmak için ESC veya Q tuşuna basın)...")
-    bulunan_kod = ""
-
-    try:
-        while not durdur_olayi.is_set():
-            ok, kare = cap.read()
-            if not ok or kare is None:
-                break
-
-            kod = goruntuden_barkod_coz_cv(kare)
-            if kod:
-                bulunan_kod = kod
-                break
-
-            # Ekranda kullanıcıya rehber çerçeve çiz
-            h, w = kare.shape[:2]
-            x1, y1 = int(w * 0.15), int(h * 0.30)
-            x2, y2 = int(w * 0.85), int(h * 0.70)
-            cv2.rectangle(kare, (x1, y1), (x2, y2), (0, 200, 150), 3)
-            cv2.putText(kare, "Barkodu cerceve icine hizalayin (ESC: Kapat)", (x1, max(25, y1 - 12)),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 230, 180), 2)
-
-            try:
-                cv2.imshow("FiTrack - Canli Barkod Okuyucu", kare)
-                tus = cv2.waitKey(1) & 0xFF
-                if tus in (27, ord("q"), ord("Q")):
-                    break
-            except Exception:
-                # Headless / mobil ortamda cv2.imshow yoksa arka planda yakalamaya devam et
-                pass
-    finally:
-        cap.release()
-        try:
-            cv2.destroyAllWindows()
-        except Exception:
-            pass
-
-    if bulunan_kod:
-        on_bulundu(bulunan_kod)
-    else:
-        on_durum("iptal", "Kamera taraması kapatıldı.")
-
-
-def masaustu_dosya_sec_dialog() -> str:
-    """Masaüstü ortamlarında yedek dosya seçici açar."""
-    try:
-        import tkinter as tk
-        from tkinter import filedialog
-
-        kok = tk.Tk()
-        kok.withdraw()
-        kok.attributes("-topmost", True)
-        secilen = filedialog.askopenfilename(
-            title="Barkod Fotoğrafı Seçin",
-            filetypes=[("Görsel Dosyaları", "*.jpg *.jpeg *.png *.bmp *.webp"), ("Tüm Dosyalar", "*.*")],
-        )
-        kok.destroy()
-        return secilen or ""
-    except Exception:
-        return ""
 
 
 # ==========================================
@@ -1498,16 +1358,18 @@ def main(page: ft.Page):
         yenile_fonksiyonlari.append(favorileri_yukle)
 
         # ==========================================
-        # SEKME 4: AKILLI BARKOD OKUYUCU (CANLI KAMERA + FOTOĞRAF + MANUEL)
+        # SEKME 4: AKILLI BARKOD (YALNIZCA ELLE BARKOD NUMARASI GİRİŞİ)
         # ==========================================
         bulunan_urun = {}
-        kamera_durdur_olayi = threading.Event()
-        barkod_no_tf = zarif_input("Barkod Numarası", hint_text="869... veya kameradan/fotoğraftan okutun", keyboard_type=KB_NUMBER, expand=True)
-        barkod_foto_yol_tf = zarif_input("Fotoğraf Dosya Yolu (Opsiyonel)", hint_text="Örn: C:\\Users\\...\\barkod.jpg", expand=True)
+        barkod_no_tf = zarif_input(
+            "Barkod Numarası",
+            hint_text="Ürün ambalajındaki barkod numarasını yazın (Örn: 869...)",
+            keyboard_type=KB_NUMBER,
+            expand=True,
+        )
         barkod_gram_tf = zarif_input("Miktar (g)", value="100", width=95, keyboard_type=KB_NUMBER)
         barkod_ogun_dd = zarif_dropdown("Öğün", value="Ara Öğün", expand=True,
                                         options=[ft.dropdown.Option(x) for x in ("Kahvaltı", "Öğle Yemeği", "Akşam Yemeği", "Ara Öğün")])
-        barkod_foto_durum = ft.Text("📷 'Kameradan Tara' ile canlı barkod okutun veya 'Fotoğraf Seç' ile görsel yükleyin.", size=11, weight=FONT_W600, color="#546E7A")
         barkod_sonuc_kutusu = ft.Container(visible=False, padding=12, border_radius=12, bgcolor=RENK_BEYAZ)
 
         def barkod_kaydet(e):
@@ -1527,8 +1389,8 @@ def main(page: ft.Page):
 
         def barkod_sorgula_tiklandi(e=None):
             nonlocal bulunan_urun
-            if not barkod_no_tf.value:
-                bildirim_goster("Barkod numarası girin veya kameradan okutun.", RENK_SEKER); return
+            if not (barkod_no_tf.value or "").strip():
+                bildirim_goster("Lütfen barkod numarasını yazın.", RENK_SEKER); return
             barkod_sonuc_kutusu.visible = True
             barkod_sonuc_kutusu.content = ft.Text("Veritabanında sorgulanıyor...", size=12)
             page.update()
@@ -1551,111 +1413,7 @@ def main(page: ft.Page):
             ], spacing=8)
             page.update()
 
-        def gorsel_yolundan_barkod_isle(dosya_yolu: str):
-            temiz_yol = (dosya_yolu or "").strip().strip('"').strip("'")
-            if not temiz_yol:
-                bildirim_goster("Lütfen geçerli bir fotoğraf seçin.", RENK_SEKER)
-                return
-            barkod_foto_yol_tf.value = temiz_yol
-            barkod_foto_durum.value = f"🔍 Taranıyor: {os.path.basename(temiz_yol)}..."
-            barkod_foto_durum.color = RENK_PROTEIN
-            page.update()
-
-            tarama = fotograftan_barkod_oku(temiz_yol)
-            if tarama["basarili"]:
-                okunan_kod = tarama["barkod"]
-                barkod_no_tf.value = okunan_kod
-                barkod_foto_durum.value = f"✅ Okunan barkod: {okunan_kod}"
-                barkod_foto_durum.color = RENK_YAG
-                page.update()
-                barkod_sorgula_tiklandi()
-            else:
-                barkod_foto_durum.value = f"❌ {tarama['hata']}"
-                barkod_foto_durum.color = RENK_SEKER
-                page.update()
-
-        # Flet yerleşik FilePicker (Mobil kamera/galeri + masaüstü uyumlu)
-        flet_file_picker = None
-        if hasattr(ft, "FilePicker"):
-            try:
-                flet_file_picker = ft.FilePicker()
-
-                def _picker_sonucu(e):
-                    files = getattr(e, "files", None)
-                    if files and len(files) > 0:
-                        secilen_dosya = files[0]
-                        yol = getattr(secilen_dosya, "path", None)
-                        if yol:
-                            gorsel_yolundan_barkod_isle(yol)
-                        else:
-                            barkod_foto_durum.value = "⚠️ Seçilen dosyanın yerel yolu alınamadı."
-                            barkod_foto_durum.color = RENK_SEKER
-                            page.update()
-
-                if hasattr(flet_file_picker, "on_result"):
-                    flet_file_picker.on_result = _picker_sonucu
-                page.overlay.append(flet_file_picker)
-            except Exception:
-                flet_file_picker = None
-
-        def mobil_veya_masaustu_foto_sec():
-            if flet_file_picker is not None and hasattr(flet_file_picker, "pick_files"):
-                try:
-                    ft_image = guvenli_enum(["FilePickerFileType"], "IMAGE", None)
-                    res = flet_file_picker.pick_files(
-                        dialog_title="Barkod Fotoğrafı Çek / Seç",
-                        allow_multiple=False,
-                        file_type=ft_image,
-                    ) if ft_image is not None else flet_file_picker.pick_files(
-                        dialog_title="Barkod Fotoğrafı Çek / Seç",
-                        allow_multiple=False,
-                    )
-                    if inspect.iscoroutine(res) and hasattr(page, "run_task"):
-                        async def _bekle_dosya():
-                            secilenler = await res
-                            if secilenler and len(secilenler) > 0 and getattr(secilenler[0], "path", None):
-                                gorsel_yolundan_barkod_isle(secilenler[0].path)
-                        page.run_task(_bekle_dosya)
-                    return
-                except Exception:
-                    pass
-
-            secilen_yol = masaustu_dosya_sec_dialog()
-            if secilen_yol:
-                gorsel_yolundan_barkod_isle(secilen_yol)
-            elif barkod_foto_yol_tf.value.strip():
-                gorsel_yolundan_barkod_isle(barkod_foto_yol_tf.value)
-            else:
-                bildirim_goster("Dosya seçilmedi. Fotoğraf yolunu aşağıdaki kutuya yazabilirsiniz.", "#EF6C00")
-
-        def barkod_foto_buton_tiklandi(e):
-            mobil_veya_masaustu_foto_sec()
-
-        def canli_kamera_buton_tiklandi(e):
-            kamera_durdur_olayi.clear()
-            barkod_foto_durum.value = "📷 Kamera başlatılıyor..."
-            barkod_foto_durum.color = RENK_PROTEIN
-            page.update()
-
-            def _bulundu(kod: str):
-                barkod_no_tf.value = kod
-                barkod_foto_durum.value = f"✅ Kameradan okunan barkod: {kod}"
-                barkod_foto_durum.color = RENK_YAG
-                page.update()
-                barkod_sorgula_tiklandi()
-
-            def _durum(kod_durum: str, mesaj: str):
-                barkod_foto_durum.value = mesaj
-                barkod_foto_durum.color = "#EF6C00" if kod_durum == "kamera_yok" else "#546E7A"
-                page.update()
-                if kod_durum == "kamera_yok":
-                    mobil_veya_masaustu_foto_sec()
-
-            threading.Thread(
-                target=canli_kameradan_barkod_tara,
-                args=(_bulundu, _durum, kamera_durdur_olayi),
-                daemon=True,
-            ).start()
+        barkod_no_tf.on_submit = barkod_sorgula_tiklandi
 
         # SEKME 5: SU & EGZERSİZ
         su_durum_text = ft.Text(size=14, weight=FONT_BOLD, color="#0277BD")
@@ -1781,19 +1539,7 @@ def main(page: ft.Page):
             ft.Divider(height=10), favori_liste_kolon,
         ], spacing=8, visible=False)
         s4 = ft.Column([
-            sekme_gorsel_banner("Akıllı Barkod Okuyucu", "Kameradan okutun, fotoğraf seçin veya barkod numarası girin", IKON_SETI.QR_CODE_SCANNER, "#5E35B1", "#7E57C2"),
-            ft.Container(
-                padding=10, border_radius=12, bgcolor=RENK_BEYAZ, border=kenarlik_yap(1.2, "#D1C4E9"),
-                content=ft.Column([
-                    ft.Row([
-                        buton_yap("Kameradan Tara", ikon=IKON_SETI.QR_CODE_SCANNER, bgcolor="#5E35B1", color=RENK_BEYAZ, height=38, on_click=canli_kamera_buton_tiklandi),
-                        buton_yap("Fotoğraf Seç", ikon=IKON_SETI.PHOTO_CAMERA, bgcolor="#00897B", color=RENK_BEYAZ, height=38, on_click=barkod_foto_buton_tiklandi),
-                        cerceveli_buton_yap("Yolu Tara", ikon=IKON_SETI.DOCUMENT_SCANNER, height=38, on_click=lambda _: gorsel_yolundan_barkod_isle(barkod_foto_yol_tf.value)),
-                    ], wrap=True, spacing=6),
-                    barkod_foto_yol_tf,
-                    barkod_foto_durum,
-                ], spacing=6),
-            ),
+            sekme_gorsel_banner("Akıllı Barkod Sorgulama", "Ürün ambalajındaki barkod numarasını yazarak besin değerlerini öğrenin", IKON_SETI.QR_CODE_SCANNER, "#5E35B1", "#7E57C2"),
             ft.Row([barkod_no_tf, buton_yap("Sorgula", ikon=IKON_SETI.SEARCH, bgcolor=RENK_PROTEIN, color=RENK_BEYAZ, height=38, on_click=barkod_sorgula_tiklandi)], spacing=6),
             barkod_sonuc_kutusu,
         ], spacing=8, visible=False)
@@ -1825,8 +1571,6 @@ def main(page: ft.Page):
                           ("Aktivite", IKON_SETI.LOCAL_FIRE_DEPARTMENT), ("Profil", IKON_SETI.PERSON_ROUNDED)]
 
         def sekme_sec(idx: int):
-            if idx != 3:
-                kamera_durdur_olayi.set()
             for i, sk in enumerate(sekmeler):
                 sk.visible = (i == idx)
                 aktif = (i == idx)
