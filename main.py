@@ -10,7 +10,7 @@ import flet as ft
 from fpdf import FPDF
 
 # ==========================================
-# FLET SÜRÜM UYUMLULUK KATMANI (PC + ANDROID APK 0.80+)
+# FLET SÜRÜM UYUMLULUK KATMANI
 # ==========================================
 if hasattr(ft, "Alignment"):
     ALIGN_CENTER = ft.Alignment(0, 0)
@@ -54,58 +54,69 @@ FONT_W600 = guvenli_enum(["FontWeight"], "W_600", "w600")
 MAIN_SPACE_BETWEEN = guvenli_enum(["MainAxisAlignment"], "SPACE_BETWEEN", "spaceBetween")
 MAIN_CENTER = guvenli_enum(["MainAxisAlignment"], "CENTER", "center")
 CROSS_CENTER = guvenli_enum(["CrossAxisAlignment"], "CENTER", "center")
-CROSS_START = guvenli_enum(["CrossAxisAlignment"], "START", "start")
 KB_NUMBER = guvenli_enum(["KeyboardType"], "NUMBER", "number")
 
 BOS_PNG_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
 
 
+def zarif_input(label: str, value: str = "", width=None, expand=False, keyboard_type=None, hint_text=None, prefix_icon=None, on_change=None):
+    return ft.TextField(
+        label=label, value=value, width=width, expand=expand,
+        keyboard_type=keyboard_type, hint_text=hint_text,
+        prefix_icon=prefix_icon, on_change=on_change,
+        bgcolor=RENK_BEYAZ, dense=True, text_size=13,
+        label_style=ft.TextStyle(size=11, color="#546E7A"),
+        hint_style=ft.TextStyle(size=12, color="#90A4AE"),
+        border_radius=10, border_color="#CFD8DC", focused_border_color="#00897B",
+        content_padding=ic_bosluk_simetrik(10, 9),
+    )
+
+
+def zarif_dropdown(label: str, options: list, value=None, width=None, expand=False):
+    return ft.Dropdown(
+        label=label, value=value, options=options, width=width, expand=expand,
+        bgcolor=RENK_BEYAZ, dense=True, text_size=13,
+        label_style=ft.TextStyle(size=11, color="#546E7A"),
+        border_radius=10, border_color="#CFD8DC", focused_border_color="#00897B",
+        content_padding=ic_bosluk_simetrik(10, 8),
+    )
+
+
 def buton_yap(metin: str, ikon=None, bgcolor: str = "#00897B", color: str = "#FFFFFF", height=None, on_click=None):
     icerik = []
     if ikon is not None:
-        icerik.append(ft.Icon(ikon, color=color, size=17))
+        icerik.append(ft.Icon(ikon, color=color, size=16))
     icerik.append(ft.Text(metin, color=color, weight=FONT_BOLD, size=12))
     return ft.Container(
-        padding=ic_bosluk_simetrik(12, 8),
-        height=height,
-        border_radius=10,
-        bgcolor=bgcolor,
-        alignment=ALIGN_CENTER,
-        on_click=on_click,
-        shadow=ft.BoxShadow(blur_radius=4, color="#1F000000", offset=ft.Offset(0, 2)),
+        padding=ic_bosluk_simetrik(13, 8), height=height, border_radius=10,
+        bgcolor=bgcolor, alignment=ALIGN_CENTER, on_click=on_click,
+        shadow=ft.BoxShadow(blur_radius=4, color="#1A000000", offset=ft.Offset(0, 2)),
         content=ft.Row(icerik, tight=True, spacing=5, alignment=MAIN_CENTER),
     )
 
 
-def cerceveli_buton_yap(metin: str, ikon=None, height=None, on_click=None, kenar_renk: str = "#00897B", yazi_renk: str = "#00897B", style=None):
+def cerceveli_buton_yap(metin: str, ikon=None, height=None, on_click=None, kenar_renk: str = "#00897B", yazi_renk: str = "#00897B"):
     icerik = []
     if ikon is not None:
-        icerik.append(ft.Icon(ikon, color=yazi_renk, size=17))
+        icerik.append(ft.Icon(ikon, color=yazi_renk, size=16))
     icerik.append(ft.Text(metin, color=yazi_renk, weight=FONT_BOLD, size=12))
     return ft.Container(
-        padding=ic_bosluk_simetrik(12, 8),
-        height=height,
-        border_radius=10,
-        bgcolor="transparent",
-        border=kenarlik_yap(1.5, kenar_renk),
-        alignment=ALIGN_CENTER,
-        on_click=on_click,
+        padding=ic_bosluk_simetrik(12, 8), height=height, border_radius=10,
+        bgcolor="transparent", border=kenarlik_yap(1.3, kenar_renk),
+        alignment=ALIGN_CENTER, on_click=on_click,
         content=ft.Row(icerik, tight=True, spacing=5, alignment=MAIN_CENTER),
     )
 
 
 def metin_buton_yap(metin: str, on_click=None, renk: str = "#455A64"):
     return ft.Container(
-        padding=ic_bosluk_simetrik(12, 8),
-        border_radius=8,
-        on_click=on_click,
-        content=ft.Text(metin, color=renk, weight=FONT_BOLD, size=13),
+        padding=ic_bosluk_simetrik(10, 7), border_radius=8, on_click=on_click,
+        content=ft.Text(metin, color=renk, weight=FONT_BOLD, size=12),
     )
 
 
 DB_NAME = "who_fitrack.db"
-
-RENK_ARKA_PLAN = "#F3F6FA"
+RENK_ARKA_PLAN = "#F4F7FA"
 RENK_ANA = "#00897B"
 RENK_ANA_KOYU = "#005B4F"
 RENK_PROTEIN = "#5E35B1"
@@ -118,63 +129,27 @@ RENK_FAVORI = "#F9A825"
 
 
 # ==========================================
-# 1. VERİTABANI KURULUMU VE OTOMATİK ONARIM
+# 1. VERİTABANI & DSÖ ANALİZ HESAPLAMALARI
 # ==========================================
 def veritabani_hazirla():
     conn = sqlite3.connect(DB_NAME)
     cur = conn.cursor()
-
-    cur.execute("""
-    CREATE TABLE IF NOT EXISTS profil (
+    cur.execute("""CREATE TABLE IF NOT EXISTS profil (
         id INTEGER PRIMARY KEY CHECK (id = 1),
-        ad TEXT,
-        yas INTEGER,
-        cinsiyet TEXT,
-        boy_cm REAL,
-        kilo_kg REAL,
-        aktivite_katsayi REAL
-    )
-    """)
-
-    cur.execute("""
-    CREATE TABLE IF NOT EXISTS ogunler (
+        ad TEXT, yas INTEGER, cinsiyet TEXT, boy_cm REAL, kilo_kg REAL, aktivite_katsayi REAL)""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS ogunler (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        tarih TEXT NOT NULL,
-        ogun_tipi TEXT NOT NULL,
-        besin_adi TEXT NOT NULL,
-        kalori REAL DEFAULT 0,
-        protein REAL DEFAULT 0,
-        karbonhidrat REAL DEFAULT 0,
-        yag REAL DEFAULT 0,
-        seker REAL DEFAULT 0,
-        sodyum_mg REAL DEFAULT 0
-    )
-    """)
-
-    cur.execute("""
-    CREATE TABLE IF NOT EXISTS gunluk_aktivite (
-        tarih TEXT PRIMARY KEY,
-        su_ml INTEGER DEFAULT 0,
-        egzersiz_dk INTEGER DEFAULT 0,
-        yakilan_kalori REAL DEFAULT 0,
-        egzersiz_notu TEXT DEFAULT ''
-    )
-    """)
-
-    cur.execute("""
-    CREATE TABLE IF NOT EXISTS favoriler (
+        tarih TEXT NOT NULL, ogun_tipi TEXT NOT NULL, besin_adi TEXT NOT NULL,
+        kalori REAL DEFAULT 0, protein REAL DEFAULT 0, karbonhidrat REAL DEFAULT 0,
+        yag REAL DEFAULT 0, seker REAL DEFAULT 0, sodyum_mg REAL DEFAULT 0)""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS gunluk_aktivite (
+        tarih TEXT PRIMARY KEY, su_ml INTEGER DEFAULT 0,
+        egzersiz_dk INTEGER DEFAULT 0, yakilan_kalori REAL DEFAULT 0, egzersiz_notu TEXT DEFAULT '')""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS favoriler (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        ad TEXT NOT NULL,
-        varsayilan_ogun TEXT NOT NULL,
-        kalori REAL DEFAULT 0,
-        protein REAL DEFAULT 0,
-        karbonhidrat REAL DEFAULT 0,
-        yag REAL DEFAULT 0,
-        seker REAL DEFAULT 0,
-        sodyum_mg REAL DEFAULT 0,
-        icerik_ozeti TEXT DEFAULT ''
-    )
-    """)
+        ad TEXT NOT NULL, varsayilan_ogun TEXT NOT NULL,
+        kalori REAL DEFAULT 0, protein REAL DEFAULT 0, karbonhidrat REAL DEFAULT 0,
+        yag REAL DEFAULT 0, seker REAL DEFAULT 0, sodyum_mg REAL DEFAULT 0, icerik_ozeti TEXT DEFAULT '')""")
 
     for tablo in ("ogunler", "favoriler"):
         cur.execute(f"PRAGMA table_info({tablo})")
@@ -188,11 +163,7 @@ def veritabani_hazirla():
 
     cur.execute("SELECT COUNT(*) FROM profil")
     if cur.fetchone()[0] == 0:
-        cur.execute("""
-        INSERT INTO profil (id, ad, yas, cinsiyet, boy_cm, kilo_kg, aktivite_katsayi)
-        VALUES (1, 'Kullanıcı', 22, 'Kadın', 165, 65, 1.375)
-        """)
-
+        cur.execute("INSERT INTO profil VALUES (1, 'Kullanıcı', 22, 'Kadın', 165, 65, 1.375)")
     conn.commit()
     conn.close()
 
@@ -202,67 +173,32 @@ def dso_vki_analizi(boy_cm: float, kilo_kg: float):
     vki = round(kilo_kg / (boy_m ** 2), 1)
     ideal_min = round(18.5 * (boy_m ** 2), 1)
     ideal_max = round(24.9 * (boy_m ** 2), 1)
+    aralik = f"{ideal_min} - {ideal_max} kg"
 
     if vki < 18.5:
-        return {
-            "vki": vki,
-            "kategori": "Zayıf (Düşük Kilolu)",
-            "renk": "#0288D1",
-            "arka_renk": "#E1F5FE",
-            "kalori_fark": 300,
-            "yorum": f"DSÖ referansına göre (18.5 - 24.9 kg/m²) zayıf kategorisindesiniz. Sağlıklı kilo artışı için günlük +300 kcal dengeli enerji fazlası önerilir. İdeal kilo aralığınız: {ideal_min} - {ideal_max} kg.",
-            "ideal_aralik": f"{ideal_min} - {ideal_max} kg",
-        }
+        return {"vki": vki, "kategori": "Zayıf (Düşük Kilolu)", "renk": "#0288D1", "arka_renk": "#E1F5FE",
+                "kalori_fark": 300, "ideal_aralik": aralik,
+                "yorum": f"DSÖ sınırına (18.5-24.9) göre zayıf aralıktasınız. Sağlıklı artış için +300 kcal önerilir. İdeal: {aralik}."}
     elif vki < 25.0:
-        return {
-            "vki": vki,
-            "kategori": "Normal Kilolu (DSÖ Sağlıklı Aralık)",
-            "renk": "#2E7D32",
-            "arka_renk": "#E8F5E9",
-            "kalori_fark": 0,
-            "yorum": f"Tebrikler! DSÖ yetişkin VKİ sınırlarına (18.5 - 24.9 kg/m²) göre normal ve sağlıklı aralıktasınız. Mevcut kilonuzu korumak için günlük enerji dengenizi sürdürün. İdeal aralığınız: {ideal_min} - {ideal_max} kg.",
-            "ideal_aralik": f"{ideal_min} - {ideal_max} kg",
-        }
+        return {"vki": vki, "kategori": "Normal Kilolu (DSÖ Sağlıklı Aralık)", "renk": "#2E7D32", "arka_renk": "#E8F5E9",
+                "kalori_fark": 0, "ideal_aralik": aralik,
+                "yorum": f"Tebrikler! DSÖ normal VKİ aralığındasınız (18.5-24.9). Mevcut dengenizi koruyun. İdeal: {aralik}."}
     elif vki < 30.0:
-        return {
-            "vki": vki,
-            "kategori": "Fazla Kilolu (Pre-Obezite Sınırı)",
-            "renk": "#EF6C00",
-            "arka_renk": "#FFF3E0",
-            "kalori_fark": -400,
-            "yorum": f"DSÖ referansına göre (25.0 - 29.9 kg/m²) fazla kilolu (obezite öncesi) sınırındasınız. Haftalık 0.5 kg sağlıklı kayıp için günlük -400 kcal kontrollü açık ve haftada en az 150 dk aerobik egzersiz önerilir. İdeal aralığınız: {ideal_min} - {ideal_max} kg.",
-            "ideal_aralik": f"{ideal_min} - {ideal_max} kg",
-        }
+        return {"vki": vki, "kategori": "Fazla Kilolu (Pre-Obezite)", "renk": "#EF6C00", "arka_renk": "#FFF3E0",
+                "kalori_fark": -400, "ideal_aralik": aralik,
+                "yorum": f"DSÖ sınırına (25.0-29.9) göre pre-obezite aralığındasınız. Günlük -400 kcal açık ve haftada 150 dk yürüyüş önerilir. İdeal: {aralik}."}
     elif vki < 35.0:
-        return {
-            "vki": vki,
-            "kategori": "1. Derece Obezite (DSÖ Sınıf I)",
-            "renk": "#D84315",
-            "arka_renk": "#FBE9E7",
-            "kalori_fark": -500,
-            "yorum": f"DSÖ sınıflandırmasına göre (30.0 - 34.9 kg/m²) 1. Derece Obezite grubundasınız. Kardiyometabolik riskleri azaltmak için günlük -500 kcal açık, serbest şeker (<%5) ve sodyum (<2000 mg) kısıtlaması önerilir. İdeal aralığınız: {ideal_min} - {ideal_max} kg.",
-            "ideal_aralik": f"{ideal_min} - {ideal_max} kg",
-        }
+        return {"vki": vki, "kategori": "1. Derece Obezite (DSÖ Sınıf I)", "renk": "#D84315", "arka_renk": "#FBE9E7",
+                "kalori_fark": -500, "ideal_aralik": aralik,
+                "yorum": f"DSÖ 1. Derece Obezite sınırındasınız. Günlük -500 kcal açık, şeker (<%5) ve sodyum (<2000 mg) kontrolü önerilir. İdeal: {aralik}."}
     elif vki < 40.0:
-        return {
-            "vki": vki,
-            "kategori": "2. Derece Obezite (DSÖ Sınıf II)",
-            "renk": "#C62828",
-            "arka_renk": "#FFEBEE",
-            "kalori_fark": -600,
-            "yorum": f"DSÖ sınıflandırmasına göre (35.0 - 39.9 kg/m²) 2. Derece Obezite grubundasınız. Hekim/diyetisyen eşliğinde kontrollü kalori açığı (-600 kcal) ve düşük glisemik yüklü beslenme planı önerilir. İdeal aralığınız: {ideal_min} - {ideal_max} kg.",
-            "ideal_aralik": f"{ideal_min} - {ideal_max} kg",
-        }
+        return {"vki": vki, "kategori": "2. Derece Obezite (DSÖ Sınıf II)", "renk": "#C62828", "arka_renk": "#FFEBEE",
+                "kalori_fark": -600, "ideal_aralik": aralik,
+                "yorum": f"DSÖ 2. Derece Obezite sınırındasınız. Uzman eşliğinde -600 kcal dengeli plan önerilir. İdeal: {aralik}."}
     else:
-        return {
-            "vki": vki,
-            "kategori": "3. Derece Obezite (Morbid / Sınıf III)",
-            "renk": "#8E0000",
-            "arka_renk": "#FFCDD2",
-            "kalori_fark": -700,
-            "yorum": f"DSÖ sınıflandırmasına göre (≥40.0 kg/m²) 3. Derece (Yüksek Riskli) Obezite grubundasınız. Klinik beslenme uzmanı kontrolünde takip önerilir. İdeal aralığınız: {ideal_min} - {ideal_max} kg.",
-            "ideal_aralik": f"{ideal_min} - {ideal_max} kg",
-        }
+        return {"vki": vki, "kategori": "3. Derece Obezite (Sınıf III)", "renk": "#8E0000", "arka_renk": "#FFCDD2",
+                "kalori_fark": -700, "ideal_aralik": aralik,
+                "yorum": f"DSÖ 3. Derece Obezite (≥40) sınırındasınız. Klinik takip önerilir. İdeal: {aralik}."}
 
 
 def who_hedefleri_hesapla():
@@ -273,125 +209,75 @@ def who_hedefleri_hesapla():
     conn.close()
 
     vki_bilgi = dso_vki_analizi(boy, kilo)
-
-    if cinsiyet == "Erkek":
-        bmr = (10 * kilo) + (6.25 * boy) - (5 * yas) + 5
-    else:
-        bmr = (10 * kilo) + (6.25 * boy) - (5 * yas) - 161
-
+    bmr = (10 * kilo) + (6.25 * boy) - (5 * yas) + (5 if cinsiyet == "Erkek" else -161)
     idame_kalori = round(bmr * katsayi)
     gunluk_kalori = max(1200, idame_kalori + vki_bilgi["kalori_fark"])
 
-    protein_g = round(max(kilo * 0.83, (gunluk_kalori * 0.15) / 4), 1)
-    karb_g = round((gunluk_kalori * 0.55) / 4, 1)
-    yag_g = round((gunluk_kalori * 0.30) / 9, 1)
-    seker_ust_sinir_g = round((gunluk_kalori * 0.10) / 4, 1)
-    sodyum_ust_sinir_mg = 2000
-    su_hedef_ml = round(kilo * 35)
-
     return {
-        "ad": ad,
-        "yas": yas,
-        "cinsiyet": cinsiyet,
-        "boy_cm": boy,
-        "kilo_kg": kilo,
-        "aktivite_katsayi": katsayi,
-        "bmr": round(bmr),
-        "idame_kalori": idame_kalori,
+        "ad": ad, "yas": yas, "cinsiyet": cinsiyet, "boy_cm": boy, "kilo_kg": kilo,
+        "aktivite_katsayi": katsayi, "bmr": round(bmr), "idame_kalori": idame_kalori,
         "kalori": gunluk_kalori,
-        "protein": protein_g,
-        "karbonhidrat": karb_g,
-        "yag": yag_g,
-        "seker_sinir": seker_ust_sinir_g,
-        "sodyum_sinir": sodyum_ust_sinir_mg,
-        "su_ml": su_hedef_ml,
+        "protein": round(max(kilo * 0.83, (gunluk_kalori * 0.15) / 4), 1),
+        "karbonhidrat": round((gunluk_kalori * 0.55) / 4, 1),
+        "yag": round((gunluk_kalori * 0.30) / 9, 1),
+        "seker_sinir": round((gunluk_kalori * 0.10) / 4, 1),
+        "sodyum_sinir": 2000,
+        "su_ml": round(kilo * 35),
         "vki_bilgi": vki_bilgi,
     }
 
 
 def trafik_isigi_analizi(kalori: float, yag: float, seker: float, sodyum_mg: float):
-    uyarilar = []
-    kirmizi_sayisi = 0
-    sari_sayisi = 0
-
+    uyarilar, kirmizi, sari = [], 0, 0
     if sodyum_mg >= 700:
-        kirmizi_sayisi += 1
-        uyarilar.append("Yüksek Sodyum")
+        kirmizi += 1; uyarilar.append("Yüksek Sodyum")
     elif sodyum_mg >= 350:
-        sari_sayisi += 1
-        uyarilar.append("Orta Sodyum")
+        sari += 1; uyarilar.append("Orta Sodyum")
 
     if seker >= 15:
-        kirmizi_sayisi += 1
-        uyarilar.append("Yüksek Şeker")
+        kirmizi += 1; uyarilar.append("Yüksek Şeker")
     elif seker >= 7:
-        sari_sayisi += 1
-        uyarilar.append("Orta Şeker")
+        sari += 1; uyarilar.append("Orta Şeker")
 
     if yag >= 20:
-        kirmizi_sayisi += 1
-        uyarilar.append("Yüksek Yağ")
+        kirmizi += 1; uyarilar.append("Yüksek Yağ")
     elif yag >= 10:
-        sari_sayisi += 1
-        uyarilar.append("Orta Yağ")
+        sari += 1; uyarilar.append("Orta Yağ")
 
-    if kirmizi_sayisi > 0:
-        detay = ", ".join(uyarilar)
-        return {"etiket": f"🔴 Kırmızı ({detay})", "bg": "#FFEBEE", "fg": "#C62828"}
-    elif sari_sayisi > 0:
-        detay = ", ".join(uyarilar)
-        return {"etiket": f"🟡 Sarı ({detay})", "bg": "#FFF8E1", "fg": "#EF6C00"}
-    else:
-        return {"etiket": "🟢 Yeşil (DSÖ Dengeli)", "bg": "#E8F5E9", "fg": "#2E7D32"}
+    if kirmizi > 0:
+        return {"etiket": f"🔴 Kırmızı ({', '.join(uyarilar)})", "bg": "#FFEBEE", "fg": "#C62828"}
+    elif sari > 0:
+        return {"etiket": f"🟡 Sarı ({', '.join(uyarilar)})", "bg": "#FFF8E1", "fg": "#EF6C00"}
+    return {"etiket": "🟢 Yeşil (DSÖ Dengeli)", "bg": "#E8F5E9", "fg": "#2E7D32"}
 
 
 def gunluk_dso_skoru_hesapla(top_kal: float, top_prot: float, top_seker: float, top_sodyum: float, su_ml: int, hedef: dict):
     if top_kal == 0 and su_ml == 0:
-        return {
-            "puan": 0,
-            "durum": "Veri Bekleniyor",
-            "renk": "#607D8B",
-            "arka": "#ECEFF1",
-            "aciklama": "Bugün henüz öğün veya su kaydı girilmedi. Kayıt girdikçe DSÖ uyum puanınız hesaplanacaktır.",
-        }
+        return {"puan": 0, "durum": "Veri Bekleniyor", "renk": "#607D8B", "arka": "#ECEFF1",
+                "aciklama": "Bugün henüz öğün veya su kaydı girilmedi."}
 
     puan = 0
     if top_kal > 0:
-        sapma_orani = abs(top_kal - hedef["kalori"]) / max(hedef["kalori"], 1)
-        if sapma_orani <= 0.12:
-            puan += 30
-        elif sapma_orani <= 0.25:
-            puan += 20
-        else:
-            puan += 10
-
-    prot_oran = min(top_prot / max(hedef["protein"], 1), 1.0)
-    puan += round(prot_oran * 20)
-
-    if top_seker <= hedef["seker_sinir"]:
-        puan += 20
-    elif top_seker <= hedef["seker_sinir"] * 1.3:
-        puan += 10
-
-    if top_sodyum <= hedef["sodyum_sinir"]:
-        puan += 15
-    elif top_sodyum <= 2600:
-        puan += 7
-
-    su_oran = min(su_ml / max(hedef["su_ml"], 1), 1.0)
-    puan += round(su_oran * 15)
+        sapma = abs(top_kal - hedef["kalori"]) / max(hedef["kalori"], 1)
+        puan += 30 if sapma <= 0.12 else (20 if sapma <= 0.25 else 10)
+    puan += round(min(top_prot / max(hedef["protein"], 1), 1.0) * 20)
+    puan += 20 if top_seker <= hedef["seker_sinir"] else (10 if top_seker <= hedef["seker_sinir"] * 1.3 else 0)
+    puan += 15 if top_sodyum <= hedef["sodyum_sinir"] else (7 if top_sodyum <= 2600 else 0)
+    puan += round(min(su_ml / max(hedef["su_ml"], 1), 1.0) * 15)
     puan = min(100, max(0, puan))
 
     if puan >= 80:
-        return {"puan": puan, "durum": "Mükemmel DSÖ Uyumu", "renk": "#2E7D32", "arka": "#E8F5E9", "aciklama": "Enerji, makro, düşük şeker/sodyum ve su hedefleriniz DSÖ standartlarıyla yüksek uyum içinde."}
+        return {"puan": puan, "durum": "Mükemmel DSÖ Uyumu", "renk": "#2E7D32", "arka": "#E8F5E9",
+                "aciklama": "Enerji, makro, düşük şeker/sodyum ve su hedefleriniz DSÖ standartlarıyla tam uyumlu."}
     elif puan >= 55:
-        return {"puan": puan, "durum": "İyi / Geliştirilebilir", "renk": "#EF6C00", "arka": "#FFF3E0", "aciklama": "Genel dengeniz iyi; eksik kalan protein veya su hedefini tamamlayarak puanınızı 80 üzerine çıkarabilirsiniz."}
-    else:
-        return {"puan": puan, "durum": "Dikkat Gerektiriyor", "renk": "#C62828", "arka": "#FFEBEE", "aciklama": "Kalori dengesi, aşırı şeker/sodyum alımı veya düşük su tüketimi nedeniyle DSÖ uyum skorunuz düşük."}
+        return {"puan": puan, "durum": "İyi / Geliştirilebilir", "renk": "#EF6C00", "arka": "#FFF3E0",
+                "aciklama": "Genel dengeniz iyi; eksik protein veya su hedefini tamamlayarak 80 üzerine çıkabilirsiniz."}
+    return {"puan": puan, "durum": "Dikkat Gerektiriyor", "renk": "#C62828", "arka": "#FFEBEE",
+            "aciklama": "Kalori dengesi, aşırı şeker/sodyum veya düşük su tüketimi nedeniyle skor düşük."}
 
 
 # ==========================================
-# 2. KAPSAMLI TÜRK VE DÜNYA MUTFAĞI BESİN VERİTABANI
+# 2. TÜRK & DÜNYA MUTFAĞI BESİN VERİTABANI (140 ÇEŞİT)
 # ==========================================
 HAZIR_BESINLER = {
     "[Türk Kahvaltı] Haşlanmış Yumurta (1 adet)": (78, 6.3, 0.6, 5.3, 0.0, 62),
@@ -538,31 +424,25 @@ HAZIR_BESINLER = {
 
 
 # ==========================================
-# 3. BARKOD SORGULAMA (API + GÖRÜNTÜDEN OKUMA)
+# 3. BARKOD SORGULAMA & PDF RAPOR
 # ==========================================
 def gorselden_barkod_coz(dosya_yolu: str):
     try:
         pil_mod = importlib.import_module("PIL.Image")
         pyzbar_mod = importlib.import_module("pyzbar.pyzbar")
-        img = pil_mod.open(dosya_yolu)
-        sonuclar = pyzbar_mod.decode(img)
+        sonuclar = pyzbar_mod.decode(pil_mod.open(dosya_yolu))
         if sonuclar:
             return sonuclar[0].data.decode("utf-8")
     except Exception:
         pass
-
     try:
         cv2_mod = importlib.import_module("cv2")
-        img = cv2_mod.imread(dosya_yolu)
         detector = cv2_mod.barcode.BarcodeDetector()
-        ok, decoded_info, _, _ = detector.detectAndDecode(img)
+        ok, decoded_info, _, _ = detector.detectAndDecode(cv2_mod.imread(dosya_yolu))
         if ok and decoded_info:
-            for kod in decoded_info:
-                if kod:
-                    return kod
+            return next((k for k in decoded_info if k), None)
     except Exception:
         pass
-
     return None
 
 
@@ -576,7 +456,6 @@ def barkod_sorgula_api(barkod: str):
                 p = data["product"]
                 n = p.get("nutriments", {})
                 tuz_100g = float(n.get("salt_100g", 0))
-                sodyum_100g_mg = round(float(n.get("sodium_100g", tuz_100g / 2.5)) * 1000, 1)
                 return {
                     "bulundu": True,
                     "ad": p.get("product_name_tr") or p.get("product_name") or "Bilinmeyen Ürün",
@@ -585,22 +464,16 @@ def barkod_sorgula_api(barkod: str):
                     "seker": round(float(n.get("sugars_100g", 0)), 1),
                     "karb": round(float(n.get("carbohydrates_100g", 0)), 1),
                     "yag": round(float(n.get("fat_100g", 0)), 1),
-                    "doymus_yag": round(float(n.get("saturated-fat_100g", 0)), 1),
                     "protein": round(float(n.get("proteins_100g", 0)), 1),
-                    "tuz": round(tuz_100g, 2),
-                    "sodyum_mg": sodyum_100g_mg,
+                    "sodyum_mg": round(float(n.get("sodium_100g", tuz_100g / 2.5)) * 1000, 1),
                 }
-            return {"bulundu": False, "hata": "Ürün veritabanında bulunamadı. Barkod numarasını kontrol edin."}
+            return {"bulundu": False, "hata": "Ürün veritabanında bulunamadı."}
     except Exception as ex:
-        return {"bulundu": False, "hata": f"İnternet bağlantı hatası: {ex}"}
+        return {"bulundu": False, "hata": f"Bağlantı hatası: {ex}"}
 
 
-# ==========================================
-# 4. PDF RAPOR OLUŞTURMA (DSÖ ANALİZLİ)
-# ==========================================
 def turkce_temizle(metin: str) -> str:
-    donusum = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
-    return str(metin).translate(donusum)
+    return str(metin).translate(str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU"))
 
 
 def pdf_rapor_olustur(tarih_str: str):
@@ -608,17 +481,10 @@ def pdf_rapor_olustur(tarih_str: str):
     vki_b = hedef["vki_bilgi"]
     conn = sqlite3.connect(DB_NAME)
     cur = conn.cursor()
-    cur.execute(
-        "SELECT ogun_tipi, besin_adi, kalori, protein, karbonhidrat, yag, seker, sodyum_mg FROM ogunler WHERE tarih = ?",
-        (tarih_str,),
-    )
+    cur.execute("SELECT ogun_tipi, besin_adi, kalori, protein, karbonhidrat, yag, seker, sodyum_mg FROM ogunler WHERE tarih = ?", (tarih_str,))
     ogun_kayitlari = cur.fetchall()
-
-    cur.execute(
-        "SELECT su_ml, egzersiz_dk, yakilan_kalori, egzersiz_notu FROM gunluk_aktivite WHERE tarih = ?",
-        (tarih_str,),
-    )
-    akt = cur.fetchone() or (0, 0, 0, "")
+    cur.execute("SELECT su_ml, egzersiz_dk, yakilan_kalori FROM gunluk_aktivite WHERE tarih = ?", (tarih_str,))
+    akt = cur.fetchone() or (0, 0, 0)
     conn.close()
 
     top_kal = round(sum(x[2] for x in ogun_kayitlari), 1)
@@ -631,66 +497,33 @@ def pdf_rapor_olustur(tarih_str: str):
 
     pdf = FPDF()
     pdf.add_page()
-    pdf.set_font("Arial", "B", 15)
-    pdf.cell(0, 10, turkce_temizle(f"FiTrack - DSO (WHO) Saglik ve Beslenme Analiz Raporu ({tarih_str})"), ln=True, align="C")
-    pdf.ln(3)
-
-    pdf.set_font("Arial", "B", 11)
-    pdf.cell(0, 8, turkce_temizle(f"1. Gunluk DSO Uyum Puani: {skor['puan']} / 100 ({skor['durum']})"), ln=True)
+    pdf.set_font("Arial", "B", 14)
+    pdf.cell(0, 10, turkce_temizle(f"FiTrack - DSO Saglik ve Beslenme Raporu ({tarih_str})"), ln=True, align="C")
     pdf.set_font("Arial", "", 10)
-    pdf.cell(0, 7, turkce_temizle(f"Danisan: {hedef['ad']} | Yas: {hedef['yas']} | Cinsiyet: {hedef['cinsiyet']} | Boy: {hedef['boy_cm']} cm | Kilo: {hedef['kilo_kg']} kg"), ln=True)
-    pdf.cell(0, 7, turkce_temizle(f"VKI (BMI): {vki_b['vki']} kg/m2 -> DSO Sinifi: {vki_b['kategori']} (Ideal: {vki_b['ideal_aralik']})"), ln=True)
-    pdf.multi_cell(0, 6, turkce_temizle(f"DSO Klinik Yorumu: {vki_b['yorum']}"))
+    pdf.cell(0, 7, turkce_temizle(f"DSO Uyum Puani: {skor['puan']}/100 ({skor['durum']}) | Danisan: {hedef['ad']} | VKI: {vki_b['vki']} ({vki_b['kategori']})"), ln=True)
+    pdf.cell(0, 7, turkce_temizle(f"Enerji: {top_kal}/{hedef['kalori']} kcal | Protein: {top_prot}/{hedef['protein']}g | Su: {akt[0]}/{hedef['su_ml']} ml"), ln=True)
     pdf.ln(3)
-
-    pdf.set_font("Arial", "B", 11)
-    pdf.cell(0, 8, turkce_temizle("2. Kisiye Ozel DSO Gunluk Hedefler ve Gerceklesen Degerler"), ln=True)
-    pdf.set_font("Arial", "", 10)
-    pdf.cell(0, 7, turkce_temizle(f"Enerji: {top_kal} / {hedef['kalori']} kcal | Yakilan Egzersiz: {akt[2]} kcal ({akt[1]} dk)"), ln=True)
-    pdf.cell(0, 7, turkce_temizle(f"Protein: {top_prot}g / {hedef['protein']}g | Karbonhidrat: {top_karb}g / {hedef['karbonhidrat']}g | Yag: {top_yag}g / {hedef['yag']}g"), ln=True)
-    pdf.cell(0, 7, turkce_temizle(f"Serbest Seker: {top_seker}g (DSO Ust Sinir: {hedef['seker_sinir']}g) | Sodyum: {top_sodyum}mg (DSO Ust Sinir: 2000mg)"), ln=True)
-    pdf.cell(0, 7, turkce_temizle(f"Su Tuketimi: {akt[0]} ml / {hedef['su_ml']} ml"), ln=True)
-    pdf.ln(4)
-
-    pdf.set_font("Arial", "B", 11)
-    pdf.cell(0, 8, turkce_temizle("3. Secili Tarihteki Ogun Kayitlari"), ln=True)
-    pdf.set_font("Arial", "", 9)
-    if not ogun_kayitlari:
-        pdf.cell(0, 7, turkce_temizle("Bu tarih icin kayitli ogun bulunmamaktadir."), ln=True)
-    else:
-        for ogun, besin, kal, prot, karb, yag, sek, sod in ogun_kayitlari:
-            satir = f"[{ogun}] {besin} -> {kal} kcal | P:{prot}g K:{karb}g Y:{yag}g Seker:{sek}g Sodyum:{sod}mg"
-            pdf.cell(0, 6, turkce_temizle(satir), ln=True)
-
+    for ogun, besin, kal, prot, karb, yag, sek, sod in ogun_kayitlari:
+        pdf.cell(0, 6, turkce_temizle(f"[{ogun}] {besin} -> {kal} kcal | P:{prot}g K:{karb}g Y:{yag}g"), ln=True)
     dosya_adi = f"FiTrack_DSO_Rapor_{tarih_str}.pdf"
     pdf.output(dosya_adi)
     return os.path.abspath(dosya_adi)
 
 
 # ==========================================
-# 5. GÖRSEL YARDIMCI BİLEŞENLER
+# 4. GÖRSEL YARDIMCI BİLEŞENLER
 # ==========================================
-def sekme_gorsel_banner(baslik: str, alt_baslik: str, sol_ikon, sag_buyuk_ikon, renk1: str, renk2: str):
+def sekme_gorsel_banner(baslik: str, alt_baslik: str, sol_ikon, renk1: str, renk2: str):
     return ft.Container(
-        padding=ic_bosluk_simetrik(14, 10),
-        border_radius=12,
-        gradient=ft.LinearGradient(
-            begin=ALIGN_CENTER_LEFT,
-            end=ALIGN_CENTER_RIGHT,
-            colors=[renk1, renk2],
-        ),
-        shadow=ft.BoxShadow(blur_radius=6, color="#1A000000", offset=ft.Offset(0, 2)),
+        padding=ic_bosluk_simetrik(14, 10), border_radius=12,
+        gradient=ft.LinearGradient(begin=ALIGN_CENTER_LEFT, end=ALIGN_CENTER_RIGHT, colors=[renk1, renk2]),
+        shadow=ft.BoxShadow(blur_radius=6, color="#14000000", offset=ft.Offset(0, 2)),
         content=ft.Row([
-            ft.Container(
-                padding=8,
-                border_radius=10,
-                bgcolor="#33FFFFFF",
-                content=ft.Icon(sol_ikon, color=RENK_BEYAZ, size=22),
-            ),
+            ft.Container(padding=8, border_radius=10, bgcolor="#2EFFFFFF", content=ft.Icon(sol_ikon, color=RENK_BEYAZ, size=20)),
             ft.Column([
-                ft.Text(baslik, size=15, weight=FONT_BOLD, color=RENK_BEYAZ),
+                ft.Text(baslik, size=14, weight=FONT_BOLD, color=RENK_BEYAZ),
                 ft.Text(alt_baslik, size=11, color="#F1F8E9"),
-            ], expand=True, spacing=2),
+            ], expand=True, spacing=1),
         ], spacing=10),
     )
 
@@ -698,68 +531,49 @@ def sekme_gorsel_banner(baslik: str, alt_baslik: str, sol_ikon, sag_buyuk_ikon, 
 def makro_karti_olustur(baslik: str, mevcut: float, hedef: float, birim: str, alt_not: str, ikon, ana_renk: str, acik_renk: str):
     oran = min(mevcut / max(hedef, 1), 1.0)
     return ft.Container(
-        width=165,
-        padding=12,
-        border_radius=12,
-        bgcolor=RENK_BEYAZ,
-        border=kenarlik_yap(1.5, acik_renk),
-        shadow=ft.BoxShadow(blur_radius=6, color="#12000000", offset=ft.Offset(0, 2)),
+        width=160, padding=11, border_radius=12, bgcolor=RENK_BEYAZ, border=kenarlik_yap(1.3, acik_renk),
         content=ft.Column([
             ft.Row([
-                ft.Container(
-                    padding=6,
-                    border_radius=8,
-                    bgcolor=acik_renk,
-                    content=ft.Icon(ikon, color=ana_renk, size=18),
-                ),
-                ft.Text(baslik, weight=FONT_BOLD, size=13, color="#263238"),
+                ft.Container(padding=5, border_radius=8, bgcolor=acik_renk, content=ft.Icon(ikon, color=ana_renk, size=16)),
+                ft.Text(baslik, weight=FONT_BOLD, size=12, color="#263238"),
             ], spacing=6),
-            ft.Text(f"{mevcut}{birim} / {hedef}{birim}", size=15, weight=FONT_BOLD, color=ana_renk),
-            ft.ProgressBar(value=oran, color=ana_renk, bgcolor=acik_renk, height=7, border_radius=4),
+            ft.Text(f"{mevcut}{birim} / {hedef}{birim}", size=14, weight=FONT_BOLD, color=ana_renk),
+            ft.ProgressBar(value=oran, color=ana_renk, bgcolor=acik_renk, height=6, border_radius=4),
             ft.Text(alt_not, size=10, color="#607D8B"),
-        ], spacing=5),
+        ], spacing=4),
     )
 
 
 def besin_rozet_kutusu(metin: str, bg_renk: str):
-    return ft.Container(
-        padding=ic_bosluk_simetrik(10, 6),
-        border_radius=14,
-        bgcolor=bg_renk,
-        content=ft.Text(metin, size=12, weight=FONT_W600, color="#1E293B"),
-    )
+    return ft.Container(padding=ic_bosluk_simetrik(10, 6), border_radius=14, bgcolor=bg_renk,
+                        content=ft.Text(metin, size=11, weight=FONT_W600, color="#1E293B"))
 
 
 def ogun_rozet_rengi(ogun_tipi: str):
-    harita = {
-        "Kahvaltı": ("#FFF3E0", "#EF6C00"),
-        "Öğle Yemeği": ("#E8F5E9", "#2E7D32"),
-        "Akşam Yemeği": ("#EDE7F6", "#5E35B1"),
-        "Ara Öğün": ("#E1F5FE", "#0277BD"),
-    }
-    return harita.get(ogun_tipi, ("#ECEFF1", "#455A64"))
+    return {"Kahvaltı": ("#FFF3E0", "#EF6C00"), "Öğle Yemeği": ("#E8F5E9", "#2E7D32"),
+            "Akşam Yemeği": ("#EDE7F6", "#5E35B1"), "Ara Öğün": ("#E1F5FE", "#0277BD")}.get(ogun_tipi, ("#ECEFF1", "#455A64"))
 
 
 # ==========================================
-# 6. ANA FLET UYGULAMASI
+# 5. ANA FLET UYGULAMASI
 # ==========================================
 def main(page: ft.Page):
     try:
         veritabani_hazirla()
-
-        page.title = "FiTrack - DSÖ (WHO) Referanslı Akıllı Sağlık & Beslenme Sistemi"
+        page.title = "FiTrack - Beslenme ve Kalori Yakım Takibi"
         page.theme_mode = THEME_LIGHT
         page.bgcolor = RENK_ARKA_PLAN
         page.theme = ft.Theme(color_scheme_seed=RENK_ANA, use_material3=True)
         page.scroll = SCROLL_AUTO
-        try:
-            page.window.width = 1240
-            page.window.height = 850
-        except Exception:
-            pass
-        page.padding = 10
+        page.padding = 0
 
         secili_tarih = datetime.date.today()
+        yenile_fonksiyonlari = []
+
+        def tum_ekrani_yenile():
+            for fn in yenile_fonksiyonlari:
+                fn()
+            page.update()
 
         def tarih_str_al() -> str:
             return secili_tarih.strftime("%Y-%m-%d")
@@ -767,17 +581,15 @@ def main(page: ft.Page):
         def bilesen_ac(kontrol):
             try:
                 if hasattr(page, "show_dialog"):
-                    page.show_dialog(kontrol)
-                    return
+                    page.show_dialog(kontrol); return
             except Exception:
                 pass
             try:
                 if hasattr(page, "open"):
                     res = page.open(kontrol)
                     if inspect.iscoroutine(res) and hasattr(page, "run_task"):
-                        async def _calistir():
-                            await res
-                        page.run_task(_calistir)
+                        async def _c(): await res
+                        page.run_task(_c)
                     return
             except Exception:
                 pass
@@ -787,17 +599,15 @@ def main(page: ft.Page):
         def bilesen_kapat(kontrol):
             try:
                 if hasattr(page, "pop_dialog"):
-                    page.pop_dialog()
-                    return
+                    page.pop_dialog(); return
             except Exception:
                 pass
             try:
                 if hasattr(page, "close"):
                     res = page.close(kontrol)
                     if inspect.iscoroutine(res) and hasattr(page, "run_task"):
-                        async def _calistir():
-                            await res
-                        page.run_task(_calistir)
+                        async def _c(): await res
+                        page.run_task(_c)
                     return
             except Exception:
                 pass
@@ -805,16 +615,11 @@ def main(page: ft.Page):
             page.update()
 
         def bildirim_goster(mesaj: str, renk=RENK_ANA):
-            sb = ft.SnackBar(ft.Text(mesaj, color=RENK_BEYAZ, weight=FONT_W600), bgcolor=renk)
+            sb = ft.SnackBar(ft.Text(mesaj, color=RENK_BEYAZ, weight=FONT_W600, size=12), bgcolor=renk)
             page.snack_bar = sb
             bilesen_ac(sb)
 
-        tarih_gosterge = ft.Text(
-            value=f"{secili_tarih.strftime('%d.%m.%Y')} • Bugün",
-            size=13,
-            weight=FONT_BOLD,
-            color=RENK_BEYAZ,
-        )
+        tarih_gosterge = ft.Text(value=f"{secili_tarih.strftime('%d.%m.%Y')} • Bugün", size=12, weight=FONT_BOLD, color=RENK_BEYAZ)
 
         def tarih_guncelle_yeni(yeni_tarih: datetime.date):
             nonlocal secili_tarih
@@ -823,28 +628,18 @@ def main(page: ft.Page):
             tarih_gosterge.value = f"{secili_tarih.strftime('%d.%m.%Y')}{etiket}"
             tum_ekrani_yenile()
 
-        def bugune_don(e):
-            tarih_guncelle_yeni(datetime.date.today())
-
-        manuel_tarih_tf = ft.TextField(
-            label="Tarih (YYYY-AA-GG)",
-            value=tarih_str_al(),
-            width=220,
-            bgcolor=RENK_BEYAZ,
-        )
+        manuel_tarih_tf = zarif_input("Tarih (YYYY-AA-GG)", value=tarih_str_al(), width=210)
 
         def manuel_tarih_uygula(e):
             try:
-                parcalar = [int(x) for x in manuel_tarih_tf.value.strip().split("-")]
-                yeni_t = datetime.date(parcalar[0], parcalar[1], parcalar[2])
+                p = [int(x) for x in manuel_tarih_tf.value.strip().split("-")]
                 bilesen_kapat(tarih_sec_dialog)
-                tarih_guncelle_yeni(yeni_t)
+                tarih_guncelle_yeni(datetime.date(p[0], p[1], p[2]))
             except Exception:
-                bildirim_goster("Lütfen tarihi YYYY-AA-GG formatında girin (Örn: 2026-12-28).", RENK_SEKER)
+                bildirim_goster("Lütfen YYYY-AA-GG formatında girin.", RENK_SEKER)
 
         tarih_sec_dialog = ft.AlertDialog(
-            modal=True,
-            title=ft.Text("Tarih Seçin"),
+            modal=True, title=ft.Text("Tarih Seçin", size=16, weight=FONT_BOLD),
             content=ft.Column([
                 ft.Row([
                     cerceveli_buton_yap("Dün", on_click=lambda _: (bilesen_kapat(tarih_sec_dialog), tarih_guncelle_yeni(datetime.date.today() - datetime.timedelta(days=1)))),
@@ -858,26 +653,17 @@ def main(page: ft.Page):
             ],
         )
 
-        def tarih_sec_ac(e):
-            manuel_tarih_tf.value = tarih_str_al()
-            bilesen_ac(tarih_sec_dialog)
-
         def ogun_veritabanina_ekle(tarih: str, ogun_tipi: str, besin_adi: str, kalori: float, protein: float, karb: float, yag: float, seker: float = 0.0, sodyum_mg: float = 0.0, yenile=True):
             conn = sqlite3.connect(DB_NAME)
-            conn.execute(
-                """INSERT INTO ogunler (tarih, ogun_tipi, besin_adi, kalori, protein, karbonhidrat, yag, seker, sodyum_mg)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (tarih, ogun_tipi, besin_adi, kalori, protein, karb, yag, seker, sodyum_mg),
-            )
+            conn.execute("INSERT INTO ogunler (tarih, ogun_tipi, besin_adi, kalori, protein, karbonhidrat, yag, seker, sodyum_mg) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                         (tarih, ogun_tipi, besin_adi, kalori, protein, karb, yag, seker, sodyum_mg))
             conn.commit()
             conn.close()
             if yenile:
                 tum_ekrani_yenile()
 
-        # ==========================================
-        # SEKME 1: GÜNLÜK ÖZET, DSÖ SKORU & ÖĞÜN DAĞILIMI
-        # ==========================================
-        ozet_kart_alani = ft.Column(spacing=12)
+        # SEKME 1: ÖZET
+        ozet_kart_alani = ft.Column(spacing=10)
 
         def ozet_sekmesini_guncelle():
             ozet_kart_alani.controls.clear()
@@ -899,1264 +685,545 @@ def main(page: ft.Page):
             top_yag = round(sum(r[4] for r in satirlar), 1)
             top_seker = round(sum(r[5] for r in satirlar), 1)
             top_sodyum = round(sum(r[6] for r in satirlar), 1)
-            net_kalori = round(top_kal - akt[2], 1)
+            skor = gunluk_dso_skoru_hesapla(top_kal, top_prot, top_seker, top_sodyum, akt[0], hedef)
 
-            skor_bilgi = gunluk_dso_skoru_hesapla(top_kal, top_prot, top_seker, top_sodyum, akt[0], hedef)
+            ogun_kal = {k: round(sum(r[1] for r in satirlar if r[0] == k), 1) for k in ("Kahvaltı", "Öğle Yemeği", "Akşam Yemeği", "Ara Öğün")}
+            ogun_renk = {"Kahvaltı": "#EF6C00", "Öğle Yemeği": "#2E7D32", "Akşam Yemeği": "#5E35B1", "Ara Öğün": "#0288D1"}
 
-            ogun_kalorileri = {
-                "Kahvaltı": round(sum(r[1] for r in satirlar if r[0] == "Kahvaltı"), 1),
-                "Öğle Yemeği": round(sum(r[1] for r in satirlar if r[0] == "Öğle Yemeği"), 1),
-                "Akşam Yemeği": round(sum(r[1] for r in satirlar if r[0] == "Akşam Yemeği"), 1),
-                "Ara Öğün": round(sum(r[1] for r in satirlar if r[0] == "Ara Öğün"), 1),
-            }
-            ogun_renkleri = {
-                "Kahvaltı": "#EF6C00",
-                "Öğle Yemeği": "#2E7D32",
-                "Akşam Yemeği": "#5E35B1",
-                "Ara Öğün": "#0288D1",
-            }
-
-            pasta_grafik = ft.Container(
-                width=110,
-                height=110,
-                border_radius=55,
-                bgcolor="#ECEFF1",
-                border=kenarlik_yap(4, RENK_ANA),
-                alignment=ALIGN_CENTER,
-                content=ft.Text(
-                    f"Toplam\n{top_kal} kcal" if top_kal > 0 else "Henüz\nÖğün Yok",
-                    text_align=ALIGN_TEXT_CENTER,
-                    color="#263238",
-                    weight=FONT_BOLD,
-                    size=12,
-                ),
-            )
-
-            ogun_dagilim_satirlari = []
-            for ad, val in ogun_kalorileri.items():
-                yuzde = round((val / top_kal) * 100, 1) if top_kal > 0 else 0
-                ogun_dagilim_satirlari.append(
-                    ft.Column([
-                        ft.Row([
-                            ft.Row([
-                                ft.Container(width=10, height=10, border_radius=5, bgcolor=ogun_renkleri[ad]),
-                                ft.Text(ad, weight=FONT_BOLD, size=12, color="#263238"),
-                            ], spacing=5),
-                            ft.Text(f"{val} kcal (%{yuzde})", size=12, weight=FONT_W600, color=ogun_renkleri[ad]),
-                        ], alignment=MAIN_SPACE_BETWEEN),
-                        ft.ProgressBar(value=yuzde / 100.0, color=ogun_renkleri[ad], bgcolor="#ECEFF1", height=6, border_radius=4),
-                    ], spacing=2)
-                )
-
-            kal_oran = min(top_kal / max(hedef["kalori"], 1), 1.0)
-            su_oran = min(akt[0] / max(hedef["su_ml"], 1), 1.0)
-
-            analiz_maddeleri = []
-            if top_kal == 0:
-                analiz_maddeleri.append(("ℹ️ Henüz besin kaydı girilmedi.", "#455A64"))
-            elif top_kal < hedef["bmr"]:
-                analiz_maddeleri.append((f"⚠️ Bazal Metabolizma Altı Alım ({top_kal} < {hedef['bmr']} kcal): Kas kaybını önlemek için günlük enerjinizi en az BMR seviyesinde tutun.", "#E65100"))
-            elif top_kal > hedef["kalori"]:
-                analiz_maddeleri.append((f"⚠️ DSÖ Kişisel Kalori Hedefi Aşıldı (+{round(top_kal - hedef['kalori'], 1)} kcal): Egzersiz sürenizi artırarak dengeleyebilirsiniz.", "#C62828"))
-            else:
-                analiz_maddeleri.append((f"✅ Enerji Dengesi Uygun: Kişisel DSÖ hedefinizin ({hedef['kalori']} kcal) içindesiniz.", "#004D40"))
-
-            if top_prot < hedef["protein"] * 0.8 and top_kal > 0:
-                analiz_maddeleri.append((f"⚠️ Protein Yetersiz ({top_prot}g / {hedef['protein']}g): DSÖ'nün kilonuza göre önerdiği minimum protein miktarının altındasınız.", "#5E35B1"))
-            elif top_prot >= hedef["protein"]:
-                analiz_maddeleri.append((f"✅ Protein Hedefi Tamamlandı ({top_prot}g / {hedef['protein']}g).", "#004D40"))
-
-            if top_seker > hedef["seker_sinir"]:
-                analiz_maddeleri.append((f"🚨 DSÖ Serbest Şeker Sınırı Aşıldı! ({top_seker}g / Maks {hedef['seker_sinir']}g)", "#C62828"))
-            else:
-                analiz_maddeleri.append((f"✅ Serbest Şeker Güvenli Sınırda ({top_seker}g / Maks {hedef['seker_sinir']}g).", "#004D40"))
-
-            if top_sodyum > hedef["sodyum_sinir"]:
-                analiz_maddeleri.append((f"🚨 DSÖ Sodyum Sınırı Aşıldı! ({top_sodyum} mg / Maks 2000 mg)", "#C62828"))
-            else:
-                analiz_maddeleri.append((f"✅ Sodyum Tüketimi DSÖ Sınırında ({top_sodyum} mg / Maks 2000 mg).", "#004D40"))
-
-            if akt[0] < hedef["su_ml"] * 0.6:
-                analiz_maddeleri.append((f"💧 Su Tüketimi Düşük ({akt[0]} / {hedef['su_ml']} ml): Gün sonuna kadar hidrasyon hedefinizi tamamlayın.", "#0277BD"))
+            ogun_satirlari = []
+            for ad, val in ogun_kal.items():
+                yz = round((val / top_kal) * 100, 1) if top_kal > 0 else 0
+                ogun_satirlari.append(ft.Column([
+                    ft.Row([ft.Text(ad, weight=FONT_BOLD, size=11, color="#263238"),
+                            ft.Text(f"{val} kcal (%{yz})", size=11, weight=FONT_W600, color=ogun_renk[ad])], alignment=MAIN_SPACE_BETWEEN),
+                    ft.ProgressBar(value=yz / 100.0, color=ogun_renk[ad], bgcolor="#ECEFF1", height=5, border_radius=3),
+                ], spacing=2))
 
             ozet_kart_alani.controls.extend([
-                sekme_gorsel_banner(
-                    f"DSÖ Sağlık Analizi ({t_str})",
-                    f"Danışan: {hedef['ad']} • VKİ: {vki_b['vki']} kg/m²",
-                    IKON_SETI.MONITOR_HEART_ROUNDED,
-                    IKON_SETI.ANALYTICS_ROUNDED,
-                    "#00796B",
-                    "#26A69A",
-                ),
-
+                sekme_gorsel_banner(f"DSÖ Sağlık Analizi ({t_str})", f"Danışan: {hedef['ad']} • VKİ: {vki_b['vki']} kg/m²",
+                                    IKON_SETI.LOCAL_FIRE_DEPARTMENT, "#00796B", "#26A69A"),
                 ft.Container(
-                    padding=14,
-                    border_radius=12,
-                    bgcolor=skor_bilgi["arka"],
-                    border=kenarlik_yap(1.5, skor_bilgi["renk"]),
+                    padding=13, border_radius=12, bgcolor=skor["arka"], border=kenarlik_yap(1.3, skor["renk"]),
                     content=ft.Row([
-                        ft.Container(
-                            width=66,
-                            height=66,
-                            border_radius=33,
-                            bgcolor=skor_bilgi["renk"],
-                            alignment=ALIGN_CENTER,
-                            content=ft.Column([
-                                ft.Text(f"{skor_bilgi['puan']}", size=20, weight=FONT_BOLD, color=RENK_BEYAZ),
-                                ft.Text("/ 100", size=10, color=RENK_BEYAZ),
-                            ], horizontal_alignment=CROSS_CENTER, alignment=MAIN_CENTER, spacing=0),
-                        ),
-                        ft.Column([
-                            ft.Text("Günlük DSÖ Uyum Puanı", size=11, weight=FONT_BOLD, color="#455A64"),
-                            ft.Text(skor_bilgi["durum"], size=15, weight=FONT_BOLD, color=skor_bilgi["renk"]),
-                            ft.Text(skor_bilgi["aciklama"], size=11, color="#263238"),
-                        ], expand=True, spacing=2),
+                        ft.Container(width=58, height=58, border_radius=29, bgcolor=skor["renk"], alignment=ALIGN_CENTER,
+                                     content=ft.Column([ft.Text(f"{skor['puan']}", size=18, weight=FONT_BOLD, color=RENK_BEYAZ),
+                                                        ft.Text("/100", size=9, color=RENK_BEYAZ)], horizontal_alignment=CROSS_CENTER, spacing=0)),
+                        ft.Column([ft.Text("Günlük DSÖ Uyum Puanı", size=11, weight=FONT_BOLD, color="#455A64"),
+                                   ft.Text(skor["durum"], size=14, weight=FONT_BOLD, color=skor["renk"]),
+                                   ft.Text(skor["aciklama"], size=11, color="#263238")], expand=True, spacing=2),
                     ], spacing=10),
                 ),
-
                 ft.Container(
-                    padding=14,
-                    border_radius=12,
-                    bgcolor=vki_b["arka_renk"],
-                    border=kenarlik_yap(1.5, vki_b["renk"]),
+                    padding=13, border_radius=12, bgcolor=vki_b["arka_renk"], border=kenarlik_yap(1.3, vki_b["renk"]),
                     content=ft.Row([
-                        ft.Container(
-                            padding=10,
-                            border_radius=10,
-                            bgcolor=vki_b["renk"],
-                            content=ft.Column([
-                                ft.Text("VKİ", size=10, color=RENK_BEYAZ),
-                                ft.Text(f"{vki_b['vki']}", size=19, weight=FONT_BOLD, color=RENK_BEYAZ),
-                            ], horizontal_alignment=CROSS_CENTER, spacing=0),
-                        ),
-                        ft.Column([
-                            ft.Text(f"DSÖ: {vki_b['kategori']}", size=14, weight=FONT_BOLD, color=vki_b["renk"]),
-                            ft.Text(vki_b["yorum"], size=11, color="#263238"),
-                        ], expand=True, spacing=3),
+                        ft.Container(padding=9, border_radius=10, bgcolor=vki_b["renk"],
+                                     content=ft.Column([ft.Text("VKİ", size=10, color=RENK_BEYAZ),
+                                                        ft.Text(f"{vki_b['vki']}", size=17, weight=FONT_BOLD, color=RENK_BEYAZ)], horizontal_alignment=CROSS_CENTER, spacing=0)),
+                        ft.Column([ft.Text(f"DSÖ: {vki_b['kategori']}", size=13, weight=FONT_BOLD, color=vki_b["renk"]),
+                                   ft.Text(vki_b["yorum"], size=11, color="#263238")], expand=True, spacing=2),
                     ], spacing=10),
                 ),
-
                 ft.Container(
-                    padding=14,
-                    border_radius=12,
-                    bgcolor=RENK_BEYAZ,
-                    shadow=ft.BoxShadow(blur_radius=8, color="#14000000", offset=ft.Offset(0, 3)),
+                    padding=13, border_radius=12, bgcolor=RENK_BEYAZ,
                     content=ft.Column([
-                        ft.Row([
-                            ft.Icon(IKON_SETI.LOCAL_FIRE_DEPARTMENT, color="#FF6D00", size=22),
-                            ft.Text("Kişisel DSÖ Enerji Hedefi", size=14, weight=FONT_BOLD, color="#1E293B"),
-                        ]),
-                        ft.Text(f"{top_kal} / {hedef['kalori']} kcal", size=19, weight=FONT_BOLD, color=RENK_ANA_KOYU),
-                        ft.ProgressBar(value=kal_oran, color="#FF6D00", bgcolor="#FFE0B2", height=9, border_radius=5),
-                        ft.Text(f"BMR: {hedef['bmr']} kcal • Yakılan: {akt[2]} kcal • Net: {net_kalori} kcal", size=11, color="#546E7A", weight=FONT_W600),
+                        ft.Row([ft.Icon(IKON_SETI.LOCAL_FIRE_DEPARTMENT, color="#FF6D00", size=20),
+                                ft.Text("Kişisel DSÖ Enerji Hedefi", size=13, weight=FONT_BOLD, color="#1E293B")]),
+                        ft.Text(f"{top_kal} / {hedef['kalori']} kcal", size=18, weight=FONT_BOLD, color=RENK_ANA_KOYU),
+                        ft.ProgressBar(value=min(top_kal / max(hedef["kalori"], 1), 1.0), color="#FF6D00", bgcolor="#FFE0B2", height=8, border_radius=4),
+                        ft.Text(f"BMR: {hedef['bmr']} kcal • Yakılan: {akt[2]} kcal • Net: {round(top_kal - akt[2], 1)} kcal", size=11, color="#546E7A"),
                     ], spacing=4),
                 ),
-
                 ft.Container(
-                    padding=14,
-                    border_radius=12,
-                    bgcolor=RENK_BEYAZ,
-                    shadow=ft.BoxShadow(blur_radius=8, color="#14000000", offset=ft.Offset(0, 3)),
+                    padding=13, border_radius=12, bgcolor=RENK_BEYAZ,
                     content=ft.Column([
-                        ft.Row([
-                            ft.Icon(IKON_SETI.WATER_DROP, color=RENK_SU, size=22),
-                            ft.Text("Kişisel Hidrasyon Hedefi", size=14, weight=FONT_BOLD, color="#1E293B"),
-                        ]),
-                        ft.Text(f"{akt[0]} / {hedef['su_ml']} ml", size=19, weight=FONT_BOLD, color="#0277BD"),
-                        ft.ProgressBar(value=su_oran, color=RENK_SU, bgcolor="#B3E5FC", height=9, border_radius=5),
-                        ft.Text(f"Kilo Bazlı (35 ml/kg) • Kalan: {max(0, hedef['su_ml'] - akt[0])} ml", size=11, color="#546E7A", weight=FONT_W600),
+                        ft.Row([ft.Icon(IKON_SETI.WATER_DROP, color=RENK_SU, size=20),
+                                ft.Text("Hidrasyon Hedefi", size=13, weight=FONT_BOLD, color="#1E293B")]),
+                        ft.Text(f"{akt[0]} / {hedef['su_ml']} ml", size=18, weight=FONT_BOLD, color="#0277BD"),
+                        ft.ProgressBar(value=min(akt[0] / max(hedef["su_ml"], 1), 1.0), color=RENK_SU, bgcolor="#B3E5FC", height=8, border_radius=4),
                     ], spacing=4),
                 ),
-
                 ft.Container(
-                    padding=14,
-                    border_radius=12,
-                    bgcolor=RENK_BEYAZ,
-                    shadow=ft.BoxShadow(blur_radius=8, color="#14000000", offset=ft.Offset(0, 3)),
+                    padding=13, border_radius=12, bgcolor=RENK_BEYAZ,
                     content=ft.Column([
-                        ft.Row([
-                            ft.Icon(IKON_SETI.PIE_CHART_ROUNDED, color=RENK_PROTEIN, size=22),
-                            ft.Text("Öğün Bazlı Kalori Dağılımı", size=15, weight=FONT_BOLD, color="#1E293B"),
-                        ]),
-                        ft.Row([
-                            pasta_grafik,
-                            ft.Column(ogun_dagilim_satirlari, expand=True, spacing=6),
-                        ], spacing=12),
-                    ], spacing=8),
+                        ft.Text("Öğün Bazlı Kalori Dağılımı", size=13, weight=FONT_BOLD, color="#1E293B"),
+                        *ogun_satirlari,
+                    ], spacing=6),
                 ),
-
                 ft.Row([
                     makro_karti_olustur("Protein", top_prot, hedef["protein"], "g", "DSÖ: ≥0.83g/kg", IKON_SETI.FITNESS_CENTER, RENK_PROTEIN, "#EDE7F6"),
-                    makro_karti_olustur("Karbonhidrat", top_karb, hedef["karbonhidrat"], "g", "DSÖ: %55 Enerji", IKON_SETI.GRAIN, RENK_KARB, "#FFF3E0"),
-                    makro_karti_olustur("Toplam Yağ", top_yag, hedef["yag"], "g", "DSÖ: <%30 Enerji", IKON_SETI.ECO, RENK_YAG, "#E8F5E9"),
-                    makro_karti_olustur("Serbest Şeker", top_seker, hedef["seker_sinir"], "g", "DSÖ: <%10 Enerji", IKON_SETI.CAKE, RENK_SEKER, "#FFEBEE"),
-                    makro_karti_olustur("Sodyum (Tuz)", top_sodyum, hedef["sodyum_sinir"], "mg", "DSÖ: <2000mg", IKON_SETI.GAVEL, RENK_SODYUM, "#E0F7FA"),
-                ], wrap=True, spacing=10),
-
-                ft.Container(
-                    padding=12,
-                    border_radius=12,
-                    bgcolor=RENK_BEYAZ,
-                    border=kenarlik_yap(1.5, "#B2DFDB"),
-                    content=ft.Column([
-                        ft.Text("📋 DSÖ (WHO) Günlük Değerlendirme", weight=FONT_BOLD, size=14, color=RENK_ANA_KOYU),
-                        *[ft.Text(m, weight=FONT_W600, size=12, color=r) for m, r in analiz_maddeleri],
-                    ], spacing=5),
-                ),
-
-                buton_yap(
-                    "DSÖ Analizli PDF Raporunu Oluştur",
-                    ikon=IKON_SETI.PICTURE_AS_PDF,
-                    bgcolor="#D32F2F",
-                    color=RENK_BEYAZ,
-                    height=44,
-                    on_click=lambda _: bildirim_goster(f"PDF kaydedildi: {pdf_rapor_olustur(tarih_str_al())}", "#D32F2F"),
-                ),
+                    makro_karti_olustur("Karbonhidrat", top_karb, hedef["karbonhidrat"], "g", "DSÖ: %55", IKON_SETI.GRAIN, RENK_KARB, "#FFF3E0"),
+                    makro_karti_olustur("Toplam Yağ", top_yag, hedef["yag"], "g", "DSÖ: <%30", IKON_SETI.ECO, RENK_YAG, "#E8F5E9"),
+                    makro_karti_olustur("Serbest Şeker", top_seker, hedef["seker_sinir"], "g", "DSÖ: <%10", IKON_SETI.CAKE, RENK_SEKER, "#FFEBEE"),
+                    makro_karti_olustur("Sodyum", top_sodyum, hedef["sodyum_sinir"], "mg", "DSÖ: <2000mg", IKON_SETI.GAVEL, RENK_SODYUM, "#E0F7FA"),
+                ], wrap=True, spacing=8),
+                buton_yap("DSÖ PDF Raporu Oluştur", ikon=IKON_SETI.PICTURE_AS_PDF, bgcolor="#D32F2F", color=RENK_BEYAZ, height=40,
+                          on_click=lambda _: bildirim_goster(f"PDF kaydedildi: {pdf_rapor_olustur(tarih_str_al())}", "#D32F2F")),
             ])
 
-        # ==========================================
-        # SEKME 2: ÖĞÜN & BESİN KAYDI (KIRMIZI ETİKET UYARILI)
-        # ==========================================
-        ogun_tipi_dd = ft.Dropdown(
-            label="Hangi Öğün?",
-            value="Kahvaltı",
-            width=185,
-            bgcolor=RENK_BEYAZ,
-            options=[
-                ft.dropdown.Option("Kahvaltı"),
-                ft.dropdown.Option("Öğle Yemeği"),
-                ft.dropdown.Option("Akşam Yemeği"),
-                ft.dropdown.Option("Ara Öğün"),
-            ],
-        )
+        yenile_fonksiyonlari.append(ozet_sekmesini_guncelle)
 
-        ogun_giris_satirlari = []
-        satir_gorunumleri = []
+        # SEKME 2: ÖĞÜN EKLE
+        ogun_tipi_dd = zarif_dropdown("Öğün Seçimi", value="Kahvaltı", expand=True,
+                                      options=[ft.dropdown.Option(x) for x in ("Kahvaltı", "Öğle Yemeği", "Akşam Yemeği", "Ara Öğün")])
+        ogun_giris_satirlari, satir_gorunumleri = [], []
         satir_renkleri = ["#00897B", "#5E35B1", "#FB8C00", "#039BE5", "#2E7D32"]
 
         def besin_listesini_filtrele(e):
             aranan = (yemek_arama_tf.value or "").strip().lower()
-            uygun_secenekler = [
-                ft.dropdown.Option(k)
-                for k in HAZIR_BESINLER.keys()
-                if aranan in k.lower()
-            ]
-            if not uygun_secenekler:
-                uygun_secenekler = [ft.dropdown.Option(k) for k in HAZIR_BESINLER.keys()]
-
+            secenekler = [ft.dropdown.Option(k) for k in HAZIR_BESINLER.keys() if aranan in k.lower()]
+            if not secenekler:
+                secenekler = [ft.dropdown.Option(k) for k in HAZIR_BESINLER.keys()]
             for s in ogun_giris_satirlari:
-                mevcut_secim = s["hazir"].value
-                s["hazir"].options = uygun_secenekler
-                if mevcut_secim and any(opt.key == mevcut_secim for opt in uygun_secenekler):
-                    s["hazir"].value = mevcut_secim
-                else:
-                    s["hazir"].value = None
+                mevcut = s["hazir"].value
+                s["hazir"].options = secenekler
+                s["hazir"].value = mevcut if (mevcut and any(o.key == mevcut for o in secenekler)) else None
             page.update()
 
-        yemek_arama_tf = ft.TextField(
-            label=f"Yemek / Besin Ara ({len(HAZIR_BESINLER)} Çeşit)",
-            hint_text="Örn: İskender, Mantı, Sushi, Menemen...",
-            prefix_icon=IKON_SETI.SEARCH,
-            width=310,
-            bgcolor=RENK_BEYAZ,
-            on_change=besin_listesini_filtrele,
-        )
+        yemek_arama_tf = zarif_input(f"Yemek Ara ({len(HAZIR_BESINLER)} Çeşit)", hint_text="İskender, Mantı, Menemen...",
+                                     prefix_icon=IKON_SETI.SEARCH, expand=True, on_change=besin_listesini_filtrele)
 
         for idx in range(5):
-            hazir_dd = ft.Dropdown(
-                label=f"{idx + 1}. Türk & Dünya Yemeği",
-                width=260,
-                bgcolor=RENK_BEYAZ,
-                options=[ft.dropdown.Option(k) for k in HAZIR_BESINLER.keys()],
-            )
-            pors_tf = ft.TextField(label="Pors.", value="1", width=60, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
-            ozel_ad = ft.TextField(label="Veya Özel Besin", width=150, bgcolor=RENK_BEYAZ)
-            ozel_kal = ft.TextField(label="Kalori", width=70, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
-            ozel_prot = ft.TextField(label="Prot(g)", width=65, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
-            ozel_karb = ft.TextField(label="Karb(g)", width=65, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
-            ozel_yag = ft.TextField(label="Yağ(g)", width=65, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
-            ozel_sod = ft.TextField(label="Sod(mg)", width=72, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
+            hazir_dd = zarif_dropdown(f"{idx + 1}. Hazır Yemek Seç", expand=True, options=[ft.dropdown.Option(k) for k in HAZIR_BESINLER.keys()])
+            pors_tf = zarif_input("Adet", value="1", width=66, keyboard_type=KB_NUMBER)
+            ozel_ad = zarif_input("Özel Besin Adı", expand=True)
+            ozel_kal = zarif_input("Kcal", width=68, keyboard_type=KB_NUMBER)
+            ozel_prot = zarif_input("Prot", width=64, keyboard_type=KB_NUMBER)
+            ozel_karb = zarif_input("Karb", width=64, keyboard_type=KB_NUMBER)
+            ozel_yag = zarif_input("Yağ", width=60, keyboard_type=KB_NUMBER)
+            ozel_sod = zarif_input("Sod(mg)", width=74, keyboard_type=KB_NUMBER)
+            ozel_panel = ft.Column(visible=False, spacing=6, controls=[
+                ft.Row([ozel_ad, ozel_kal], spacing=6),
+                ft.Row([ozel_prot, ozel_karb, ozel_yag, ozel_sod], spacing=6),
+            ])
 
-            ogun_giris_satirlari.append({
-                "hazir": hazir_dd,
-                "porsiyon": pors_tf,
-                "ozel_ad": ozel_ad,
-                "ozel_kal": ozel_kal,
-                "ozel_prot": ozel_prot,
-                "ozel_karb": ozel_karb,
-                "ozel_yag": ozel_yag,
-                "ozel_sod": ozel_sod,
-            })
+            def ozel_ac_kapa(panel=ozel_panel):
+                def _degis(e):
+                    panel.visible = not panel.visible
+                    e.control.content.value = "− Özel Girişi Gizle" if panel.visible else "+ Özel Besin Gir"
+                    page.update()
+                return _degis
 
-            satir_gorunumleri.append(
-                ft.Container(
-                    padding=8,
-                    border_radius=10,
-                    bgcolor="#F8FAFC",
-                    border=kenarlik_yap(1, "#E2E8F0"),
-                    content=ft.Row([
-                        ft.Container(
-                            width=24,
-                            height=24,
-                            border_radius=12,
-                            bgcolor=satir_renkleri[idx],
-                            alignment=ALIGN_CENTER,
-                            content=ft.Text(str(idx + 1), color=RENK_BEYAZ, weight=FONT_BOLD, size=12),
-                        ),
-                        hazir_dd,
-                        pors_tf,
-                        ft.Text("veya", color="#94A3B8", size=11, italic=True),
-                        ozel_ad,
-                        ozel_kal,
-                        ozel_prot,
-                        ozel_karb,
-                        ozel_yag,
-                        ozel_sod,
-                    ], wrap=True, spacing=6),
-                )
-            )
+            ozel_btn = ft.Container(padding=ic_bosluk_simetrik(8, 3), border_radius=6, bgcolor="#EEF2F6", on_click=ozel_ac_kapa(),
+                                    content=ft.Text("+ Özel Besin Gir", size=11, weight=FONT_W600, color="#475569"))
+
+            ogun_giris_satirlari.append({"hazir": hazir_dd, "porsiyon": pors_tf, "ozel_ad": ozel_ad, "ozel_kal": ozel_kal,
+                                         "ozel_prot": ozel_prot, "ozel_karb": ozel_karb, "ozel_yag": ozel_yag,
+                                         "ozel_sod": ozel_sod, "ozel_panel": ozel_panel, "ozel_btn": ozel_btn})
+
+            satir_gorunumleri.append(ft.Container(
+                padding=10, border_radius=12, bgcolor="#F8FAFC", border=kenarlik_yap(1, "#E2E8F0"),
+                content=ft.Column([
+                    ft.Row([
+                        ft.Container(width=22, height=22, border_radius=11, bgcolor=satir_renkleri[idx], alignment=ALIGN_CENTER,
+                                     content=ft.Text(str(idx + 1), color=RENK_BEYAZ, weight=FONT_BOLD, size=11)),
+                        hazir_dd, pors_tf,
+                    ], spacing=6),
+                    ft.Row([ozel_btn]),
+                    ozel_panel,
+                ], spacing=6),
+            ))
 
         ogun_listesi_kolon = ft.Column(spacing=8)
 
         def bes_satir_toplu_kaydet(e):
-            eklenen_sayisi = 0
-            kirmizi_etiket_sayisi = 0
-            t_str = tarih_str_al()
-            secilen_ogun = ogun_tipi_dd.value
-
+            eklenen, kirmizi = 0, 0
+            t_str, secilen_ogun = tarih_str_al(), ogun_tipi_dd.value
             for s in ogun_giris_satirlari:
                 if s["hazir"].value and s["hazir"].value in HAZIR_BESINLER:
-                    carpan = float(s["porsiyon"].value or 1)
+                    c = float(s["porsiyon"].value or 1)
                     kal, prot, karb, yag, sek, sod = HAZIR_BESINLER[s["hazir"].value]
-                    trafik = trafik_isigi_analizi(kal * carpan, yag * carpan, sek * carpan, sod * carpan)
-                    if "🔴" in trafik["etiket"]:
-                        kirmizi_etiket_sayisi += 1
-                    ogun_veritabanina_ekle(
-                        t_str,
-                        secilen_ogun,
-                        f"{s['hazir'].value} x{carpan}",
-                        round(kal * carpan, 1),
-                        round(prot * carpan, 1),
-                        round(karb * carpan, 1),
-                        round(yag * carpan, 1),
-                        round(sek * carpan, 1),
-                        round(sod * carpan, 1),
-                        yenile=False,
-                    )
-                    eklenen_sayisi += 1
-
+                    if "🔴" in trafik_isigi_analizi(kal * c, yag * c, sek * c, sod * c)["etiket"]:
+                        kirmizi += 1
+                    ogun_veritabanina_ekle(t_str, secilen_ogun, f"{s['hazir'].value} x{c}", round(kal * c, 1),
+                                           round(prot * c, 1), round(karb * c, 1), round(yag * c, 1), round(sek * c, 1), round(sod * c, 1), yenile=False)
+                    eklenen += 1
                 elif s["ozel_ad"].value and s["ozel_kal"].value:
-                    kal_v = float(s["ozel_kal"].value or 0)
-                    yag_v = float(s["ozel_yag"].value or 0)
-                    sod_v = float(s["ozel_sod"].value or 0)
-                    trafik = trafik_isigi_analizi(kal_v, yag_v, 0.0, sod_v)
-                    if "🔴" in trafik["etiket"]:
-                        kirmizi_etiket_sayisi += 1
-                    ogun_veritabanina_ekle(
-                        t_str,
-                        secilen_ogun,
-                        s["ozel_ad"].value,
-                        kal_v,
-                        float(s["ozel_prot"].value or 0),
-                        float(s["ozel_karb"].value or 0),
-                        yag_v,
-                        0.0,
-                        sod_v,
-                        yenile=False,
-                    )
-                    eklenen_sayisi += 1
+                    kal_v, yag_v, sod_v = float(s["ozel_kal"].value or 0), float(s["ozel_yag"].value or 0), float(s["ozel_sod"].value or 0)
+                    if "🔴" in trafik_isigi_analizi(kal_v, yag_v, 0.0, sod_v)["etiket"]:
+                        kirmizi += 1
+                    ogun_veritabanina_ekle(t_str, secilen_ogun, s["ozel_ad"].value, kal_v, float(s["ozel_prot"].value or 0),
+                                           float(s["ozel_karb"].value or 0), yag_v, 0.0, sod_v, yenile=False)
+                    eklenen += 1
+                s["hazir"].value = None; s["porsiyon"].value = "1"
+                for k in ("ozel_ad", "ozel_kal", "ozel_prot", "ozel_karb", "ozel_yag", "ozel_sod"):
+                    s[k].value = ""
+                s["ozel_panel"].visible = False; s["ozel_btn"].content.value = "+ Özel Besin Gir"
 
-                s["hazir"].value = None
-                s["porsiyon"].value = "1"
-                s["ozel_ad"].value = ""
-                s["ozel_kal"].value = ""
-                s["ozel_prot"].value = ""
-                s["ozel_karb"].value = ""
-                s["ozel_yag"].value = ""
-                s["ozel_sod"].value = ""
-
-            if eklenen_sayisi == 0:
-                bildirim_goster("Lütfen 5 alandan en az birini doldurun.", RENK_SEKER)
-                return
-
+            if eklenen == 0:
+                bildirim_goster("Lütfen en az bir besin seçin.", RENK_SEKER); return
             tum_ekrani_yenile()
-            if kirmizi_etiket_sayisi > 0:
-                bildirim_goster(f"⚠️ {eklenen_sayisi} besin kaydedildi ({kirmizi_etiket_sayisi} tanesi 🔴 Kırmızı Etiketli)!", "#C62828")
-            else:
-                bildirim_goster(f"✅ {secilen_ogun} öğününe {eklenen_sayisi} besin kaydedildi!")
+            bildirim_goster(f"✅ {eklenen} besin kaydedildi!" + (f" ({kirmizi} 🔴 Kırmızı Etiketli)" if kirmizi else ""),
+                            "#C62828" if kirmizi else RENK_ANA)
 
         def satirlari_temizle(e):
             yemek_arama_tf.value = ""
             besin_listesini_filtrele(None)
             for s in ogun_giris_satirlari:
-                s["hazir"].value = None
-                s["porsiyon"].value = "1"
-                s["ozel_ad"].value = ""
-                s["ozel_kal"].value = ""
-                s["ozel_prot"].value = ""
-                s["ozel_karb"].value = ""
-                s["ozel_yag"].value = ""
-                s["ozel_sod"].value = ""
+                s["hazir"].value = None; s["porsiyon"].value = "1"
+                for k in ("ozel_ad", "ozel_kal", "ozel_prot", "ozel_karb", "ozel_yag", "ozel_sod"):
+                    s[k].value = ""
+                s["ozel_panel"].visible = False; s["ozel_btn"].content.value = "+ Özel Besin Gir"
             page.update()
 
         def ogun_listesini_guncelle():
             ogun_listesi_kolon.controls.clear()
             conn = sqlite3.connect(DB_NAME)
             cur = conn.cursor()
-            cur.execute(
-                "SELECT id, ogun_tipi, besin_adi, kalori, protein, karbonhidrat, yag, seker, sodyum_mg FROM ogunler WHERE tarih = ? ORDER BY id DESC",
-                (tarih_str_al(),),
-            )
+            cur.execute("SELECT id, ogun_tipi, besin_adi, kalori, protein, karbonhidrat, yag, seker, sodyum_mg FROM ogunler WHERE tarih = ? ORDER BY id DESC", (tarih_str_al(),))
             kayitlar = cur.fetchall()
             conn.close()
-
             if not kayitlar:
-                ogun_listesi_kolon.controls.append(
-                    ft.Container(
-                        padding=12,
-                        border_radius=10,
-                        bgcolor=RENK_BEYAZ,
-                        content=ft.Text("Seçili tarih için henüz öğün kaydı yok.", italic=True, color="#607D8B", size=12),
-                    )
-                )
+                ogun_listesi_kolon.controls.append(ft.Container(padding=12, border_radius=10, bgcolor=RENK_BEYAZ,
+                                                               content=ft.Text("Seçili tarih için öğün kaydı yok.", italic=True, color="#607D8B", size=12)))
                 return
-
             for oid, otip, bad, kal, prot, karb, yag, sek, sod in kayitlar:
-                rozet_bg, rozet_fg = ogun_rozet_rengi(otip)
-                trafik = trafik_isigi_analizi(kal, yag, sek, sod)
-
+                r_bg, r_fg = ogun_rozet_rengi(otip)
+                tr = trafik_isigi_analizi(kal, yag, sek, sod)
                 def sil_fn(sil_id=oid):
                     def _sil(e):
-                        c = sqlite3.connect(DB_NAME)
-                        c.execute("DELETE FROM ogunler WHERE id = ?", (sil_id,))
-                        c.commit()
-                        c.close()
+                        c = sqlite3.connect(DB_NAME); c.execute("DELETE FROM ogunler WHERE id = ?", (sil_id,)); c.commit(); c.close()
                         tum_ekrani_yenile()
                     return _sil
+                ogun_listesi_kolon.controls.append(ft.Container(
+                    padding=10, border_radius=12, bgcolor=RENK_BEYAZ,
+                    content=ft.Row([
+                        ft.Container(padding=ic_bosluk_simetrik(8, 4), border_radius=6, bgcolor=r_bg,
+                                     content=ft.Text(otip, color=r_fg, weight=FONT_BOLD, size=11)),
+                        ft.Column([ft.Text(bad, weight=FONT_BOLD, color="#263238", size=12),
+                                   ft.Text(f"{kal} kcal | P:{prot}g K:{karb}g Y:{yag}g", color="#546E7A", size=11)], expand=True, spacing=2),
+                        ft.Container(padding=ic_bosluk_simetrik(8, 4), border_radius=6, bgcolor=tr["bg"],
+                                     content=ft.Text(tr["etiket"], color=tr["fg"], weight=FONT_BOLD, size=10)),
+                        ft.IconButton(icon=IKON_SETI.DELETE_ROUNDED, icon_color=RENK_SEKER, icon_size=20, on_click=sil_fn()),
+                    ], wrap=True),
+                ))
 
-                ogun_listesi_kolon.controls.append(
-                    ft.Container(
-                        padding=10,
-                        border_radius=10,
-                        bgcolor=RENK_BEYAZ,
-                        shadow=ft.BoxShadow(blur_radius=5, color="#10000000", offset=ft.Offset(0, 2)),
-                        content=ft.Row([
-                            ft.Container(
-                                padding=ic_bosluk_simetrik(8, 4),
-                                border_radius=6,
-                                bgcolor=rozet_bg,
-                                content=ft.Text(otip, color=rozet_fg, weight=FONT_BOLD, size=11),
-                            ),
-                            ft.Column([
-                                ft.Text(bad, weight=FONT_BOLD, color="#263238", size=13),
-                                ft.Text(f"{kal} kcal | P:{prot}g K:{karb}g Y:{yag}g Şek:{sek}g Sod:{sod}mg", color="#546E7A", size=11),
-                            ], expand=True, spacing=2),
-                            ft.Container(
-                                padding=ic_bosluk_simetrik(8, 4),
-                                border_radius=6,
-                                bgcolor=trafik["bg"],
-                                content=ft.Text(trafik["etiket"], color=trafik["fg"], weight=FONT_BOLD, size=10),
-                            ),
-                            ft.IconButton(icon=IKON_SETI.DELETE_ROUNDED, icon_color=RENK_SEKER, on_click=sil_fn()),
-                        ], wrap=True),
-                    )
-                )
+        yenile_fonksiyonlari.append(ogun_listesini_guncelle)
 
-        # ==========================================
-        # SEKME 3: YEMEK ŞABLONU / TABAK OLUŞTURUCU
-        # ==========================================
-        sablon_ad_tf = ft.TextField(
-            label="Tabak / Menü Şablonu Adı",
-            width=300,
-            bgcolor=RENK_BEYAZ,
-        )
-        sablon_ogun_dd = ft.Dropdown(
-            label="Varsayılan Öğün",
-            value="Kahvaltı",
-            width=165,
-            bgcolor=RENK_BEYAZ,
-            options=[
-                ft.dropdown.Option("Kahvaltı"),
-                ft.dropdown.Option("Öğle Yemeği"),
-                ft.dropdown.Option("Akşam Yemeği"),
-                ft.dropdown.Option("Ara Öğün"),
-            ],
-        )
-
-        sablon_satirlari = []
-        sablon_satir_gorunumleri = []
+        # SEKME 3: TABAK ŞABLONLARI
+        sablon_ad_tf = zarif_input("Tabak / Menü Şablonu Adı", expand=True)
+        sablon_ogun_dd = zarif_dropdown("Öğün", value="Kahvaltı", width=135,
+                                        options=[ft.dropdown.Option(x) for x in ("Kahvaltı", "Öğle Yemeği", "Akşam Yemeği", "Ara Öğün")])
+        sablon_satirlari, sablon_gorunumleri = [], []
         for i in range(5):
-            s_besin = ft.Dropdown(
-                label=f"Tabak Malzemesi {i + 1}",
-                width=260,
-                bgcolor=RENK_BEYAZ,
-                options=[ft.dropdown.Option(k) for k in HAZIR_BESINLER.keys()],
-            )
-            s_pors = ft.TextField(label="Pors.", value="1", width=65, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
-            sablon_satirlari.append((s_besin, s_pors))
-            sablon_satir_gorunumleri.append(ft.Row([s_besin, s_pors], wrap=True))
+            sb_dd = zarif_dropdown(f"{i + 1}. Malzeme Seç", expand=True, options=[ft.dropdown.Option(k) for k in HAZIR_BESINLER.keys()])
+            sb_p = zarif_input("Adet", value="1", width=66, keyboard_type=KB_NUMBER)
+            sablon_satirlari.append((sb_dd, sb_p))
+            sablon_gorunumleri.append(ft.Row([sb_dd, sb_p], spacing=6))
 
-        sablon_onizleme_text = ft.Text("Tabak malzemelerini seçtiğinizde toplam kalori ve makrolar hesaplanır.", size=12, weight=FONT_W600, color=RENK_ANA_KOYU)
-        favori_liste_kolon = ft.Column(spacing=10)
+        sablon_onizleme_text = ft.Text("Malzemeleri seçip önizleme yapabilirsiniz.", size=11, weight=FONT_W600, color=RENK_ANA_KOYU)
+        favori_liste_kolon = ft.Column(spacing=8)
 
         def sablon_ozeti_hesapla():
-            top_kal = top_prot = top_karb = top_yag = top_sek = top_sod = 0.0
+            tk = tp = tka = ty = ts = tso = 0.0
             parcalar = []
             for b_dd, p_tf in sablon_satirlari:
                 if b_dd.value and b_dd.value in HAZIR_BESINLER:
-                    carpan = float(p_tf.value or 1)
+                    c = float(p_tf.value or 1)
                     kal, prot, karb, yag, sek, sod = HAZIR_BESINLER[b_dd.value]
-                    top_kal += kal * carpan
-                    top_prot += prot * carpan
-                    top_karb += karb * carpan
-                    top_yag += yag * carpan
-                    top_sek += sek * carpan
-                    top_sod += sod * carpan
-                    kisa_ad = b_dd.value.split("] ")[-1]
-                    parcalar.append(f"{kisa_ad} (x{carpan})")
-            return {
-                "kal": round(top_kal, 1),
-                "prot": round(top_prot, 1),
-                "karb": round(top_karb, 1),
-                "yag": round(top_yag, 1),
-                "sek": round(top_sek, 1),
-                "sod": round(top_sod, 1),
-                "icerik": " + ".join(parcalar),
-            }
-
-        def sablon_onizle_tiklandi(e):
-            ozet = sablon_ozeti_hesapla()
-            if not ozet["icerik"]:
-                sablon_onizleme_text.value = "⚠️ Önce tabağa en az 1 besin seçin."
-            else:
-                sablon_onizleme_text.value = f"🍽️ İçerik: {ozet['icerik']}\n📊 Toplam: {ozet['kal']} kcal | P: {ozet['prot']}g | K: {ozet['karb']}g | Y: {ozet['yag']}g"
-            page.update()
+                    tk += kal * c; tp += prot * c; tka += karb * c; ty += yag * c; ts += sek * c; tso += sod * c
+                    parcalar.append(f"{b_dd.value.split('] ')[-1]} (x{c})")
+            return {"kal": round(tk, 1), "prot": round(tp, 1), "karb": round(tka, 1),
+                    "yag": round(ty, 1), "sek": round(ts, 1), "sod": round(tso, 1), "icerik": " + ".join(parcalar)}
 
         def tabak_sablonu_kaydet(e):
-            ozet = sablon_ozeti_hesapla()
-            if not sablon_ad_tf.value or not ozet["icerik"]:
-                bildirim_goster("Lütfen tabak şablonuna isim verin ve en az 1 besin seçin.", RENK_SEKER)
-                return
-
+            oz = sablon_ozeti_hesapla()
+            if not sablon_ad_tf.value or not oz["icerik"]:
+                bildirim_goster("Şablon adı girin ve en az 1 besin seçin.", RENK_SEKER); return
             conn = sqlite3.connect(DB_NAME)
-            conn.execute(
-                """INSERT INTO favoriler (ad, varsayilan_ogun, kalori, protein, karbonhidrat, yag, seker, sodyum_mg, icerik_ozeti)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (
-                    sablon_ad_tf.value,
-                    sablon_ogun_dd.value,
-                    ozet["kal"],
-                    ozet["prot"],
-                    ozet["karb"],
-                    ozet["yag"],
-                    ozet["sek"],
-                    ozet["sod"],
-                    ozet["icerik"],
-                ),
-            )
-            conn.commit()
-            conn.close()
-
+            conn.execute("INSERT INTO favoriler (ad, varsayilan_ogun, kalori, protein, karbonhidrat, yag, seker, sodyum_mg, icerik_ozeti) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                         (sablon_ad_tf.value, sablon_ogun_dd.value, oz["kal"], oz["prot"], oz["karb"], oz["yag"], oz["sek"], oz["sod"], oz["icerik"]))
+            conn.commit(); conn.close()
             sablon_ad_tf.value = ""
             for b_dd, p_tf in sablon_satirlari:
-                b_dd.value = None
-                p_tf.value = "1"
-            sablon_onizleme_text.value = "Tabak malzemelerini seçtiğinizde toplam kalori ve makrolar hesaplanır."
-            favorileri_yukle()
+                b_dd.value = None; p_tf.value = "1"
+            tum_ekrani_yenile()
             bildirim_goster("🍽️ Yemek şablonu kaydedildi!", "#F57F17")
 
         def favorileri_yukle():
             favori_liste_kolon.controls.clear()
-            conn = sqlite3.connect(DB_NAME)
-            cur = conn.cursor()
+            conn = sqlite3.connect(DB_NAME); cur = conn.cursor()
             cur.execute("SELECT id, ad, varsayilan_ogun, kalori, protein, karbonhidrat, yag, seker, sodyum_mg, icerik_ozeti FROM favoriler ORDER BY id DESC")
-            satirlar = cur.fetchall()
-            conn.close()
-
+            satirlar = cur.fetchall(); conn.close()
             if not satirlar:
-                favori_liste_kolon.controls.append(
-                    ft.Container(
-                        padding=12,
-                        border_radius=10,
-                        bgcolor=RENK_BEYAZ,
-                        content=ft.Text("Henüz kayıtlı yemek şablonunuz yok.", italic=True, color="#607D8B", size=12),
-                    )
-                )
+                favori_liste_kolon.controls.append(ft.Container(padding=12, border_radius=10, bgcolor=RENK_BEYAZ,
+                                                               content=ft.Text("Kayıtlı yemek şablonu yok.", italic=True, color="#607D8B", size=12)))
                 return
-
             for fid, ad, ogun, kal, prot, karb, yag, sek, sod, icerik in satirlar:
-                trafik = trafik_isigi_analizi(kal, yag, sek, sod)
+                def ekle_fn(fa=ad, fo=ogun, fk=kal, fp=prot, fka=karb, fy=yag, fs=sek, fso=sod):
+                    def _e(e):
+                        ogun_veritabanina_ekle(tarih_str_al(), fo, f"[Şablon] {fa}", fk, fp, fka, fy, fs, fso)
+                        bildirim_goster(f"⭐ '{fa}' güne eklendi!", "#F57F17")
+                    return _e
+                def sil_fn(sid=fid):
+                    def _s(e):
+                        c = sqlite3.connect(DB_NAME); c.execute("DELETE FROM favoriler WHERE id = ?", (sid,)); c.commit(); c.close()
+                        tum_ekrani_yenile()
+                    return _s
+                favori_liste_kolon.controls.append(ft.Container(
+                    padding=11, border_radius=12, bgcolor=RENK_BEYAZ, border=kenarlik_yap(1.3, "#FFE082"),
+                    content=ft.Row([
+                        ft.Column([ft.Text(f"{ad} ({ogun})", weight=FONT_BOLD, size=13, color="#263238"),
+                                   ft.Text(icerik, size=11, color="#607D8B"),
+                                   ft.Text(f"🔥 {kal} kcal | P:{prot}g K:{karb}g Y:{yag}g", size=11, weight=FONT_W600)], expand=True, spacing=2),
+                        buton_yap("Ekle", ikon=IKON_SETI.FLASH_ON, bgcolor=RENK_ANA, color=RENK_BEYAZ, on_click=ekle_fn()),
+                        ft.IconButton(icon=IKON_SETI.DELETE_OUTLINE, icon_color=RENK_SEKER, icon_size=20, on_click=sil_fn()),
+                    ]),
+                ))
 
-                def tek_tik_ekle(f_ad=ad, f_ogun=ogun, f_kal=kal, f_prot=prot, f_karb=karb, f_yag=yag, f_sek=sek, f_sod=sod):
-                    def _ekle(e):
-                        ogun_veritabanina_ekle(tarih_str_al(), f_ogun, f"[Şablon] {f_ad}", f_kal, f_prot, f_karb, f_yag, f_sek, f_sod)
-                        bildirim_goster(f"⭐ '{f_ad}' seçili tarihe eklendi!", "#F57F17")
-                    return _ekle
+        yenile_fonksiyonlari.append(favorileri_yukle)
 
-                def fav_sil(sil_id=fid):
-                    def _sil(e):
-                        c = sqlite3.connect(DB_NAME)
-                        c.execute("DELETE FROM favoriler WHERE id = ?", (sil_id,))
-                        c.commit()
-                        c.close()
-                        favorileri_yukle()
-                        page.update()
-                    return _sil
+        # SEKME 4: BARKOD
+        bulunan_urun = {}
+        barkod_no_tf = zarif_input("Barkod Numarası", hint_text="869...", keyboard_type=KB_NUMBER, expand=True)
+        barkod_gram_tf = zarif_input("Miktar (g)", value="100", width=95, keyboard_type=KB_NUMBER)
+        barkod_ogun_dd = zarif_dropdown("Öğün", value="Ara Öğün", expand=True,
+                                        options=[ft.dropdown.Option(x) for x in ("Kahvaltı", "Öğle Yemeği", "Akşam Yemeği", "Ara Öğün")])
+        barkod_sonuc_kutusu = ft.Container(visible=False, padding=12, border_radius=12, bgcolor=RENK_BEYAZ)
 
-                favori_liste_kolon.controls.append(
-                    ft.Container(
-                        padding=12,
-                        border_radius=12,
-                        bgcolor=RENK_BEYAZ,
-                        border=kenarlik_yap(1.5, "#FFE082"),
-                        content=ft.Column([
-                            ft.Row([
-                                ft.Icon(IKON_SETI.DINNER_DINING_ROUNDED, color=RENK_FAVORI, size=24),
-                                ft.Column([
-                                    ft.Text(f"{ad} ({ogun})", weight=FONT_BOLD, size=14, color="#263238"),
-                                    ft.Text(f"İçerik: {icerik}" if icerik else "Özel Menü", size=11, color="#607D8B"),
-                                    ft.Text(f"🔥 {kal} kcal | P:{prot}g K:{karb}g Y:{yag}g", size=11, weight=FONT_W600, color="#455A64"),
-                                ], expand=True, spacing=2),
-                            ]),
-                            ft.Row([
-                                ft.Container(
-                                    padding=ic_bosluk_simetrik(8, 4),
-                                    border_radius=6,
-                                    bgcolor=trafik["bg"],
-                                    content=ft.Text(trafik["etiket"], color=trafik["fg"], weight=FONT_BOLD, size=10),
-                                ),
-                                buton_yap("Güne Ekle", ikon=IKON_SETI.FLASH_ON, bgcolor=RENK_ANA, color=RENK_BEYAZ, on_click=tek_tik_ekle()),
-                                ft.IconButton(icon=IKON_SETI.DELETE_OUTLINE, icon_color=RENK_SEKER, on_click=fav_sil()),
-                            ], wrap=True),
-                        ], spacing=8),
-                    )
-                )
-
-        # ==========================================
-        # SEKME 4: BARKOD ANALİZİ (FILEPICKER HATASIZ)
-        # ==========================================
-        bulunan_urun_verisi = {}
-        barkod_no_tf = ft.TextField(
-            label="Barkod Numarası (8 veya 13 hane)",
-            hint_text="Örn: 869...",
-            bgcolor=RENK_BEYAZ,
-            keyboard_type=KB_NUMBER,
-            width=280,
-        )
-        barkod_gramaj_tf = ft.TextField(label="Miktar (g/ml)", value="100", width=130, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
-        barkod_ogun_dd = ft.Dropdown(
-            label="Eklenecek Öğün",
-            value="Ara Öğün",
-            width=160,
-            bgcolor=RENK_BEYAZ,
-            options=[
-                ft.dropdown.Option("Kahvaltı"),
-                ft.dropdown.Option("Öğle Yemeği"),
-                ft.dropdown.Option("Akşam Yemeği"),
-                ft.dropdown.Option("Ara Öğün"),
-            ],
-        )
-        barkod_sonuc_kutusu = ft.Container(visible=False, padding=14, border_radius=12, bgcolor=RENK_BEYAZ)
-        barkod_onizleme_img = ft.Image(
-            src=BOS_PNG_DATA_URI,
-            width=160,
-            height=100,
-            fit=FIT_CONTAIN,
-            visible=False,
-            border_radius=10,
-        )
-
-        def barkod_sorguyu_calistir():
-            nonlocal bulunan_urun_verisi
-            if not barkod_no_tf.value:
-                bildirim_goster("Lütfen barkod numarasını girin.", RENK_SEKER)
+        def barkod_kaydet(e):
+            if not bulunan_urun:
                 return
+            oran = float(barkod_gram_tf.value or 100) / 100.0
+            ogun_veritabanina_ekle(tarih_str_al(), barkod_ogun_dd.value, f"{bulunan_urun['ad']} ({barkod_gram_tf.value}g)",
+                                   round(bulunan_urun["kalori"] * oran, 1), round(bulunan_urun["protein"] * oran, 1),
+                                   round(bulunan_urun["karb"] * oran, 1), round(bulunan_urun["yag"] * oran, 1),
+                                   round(bulunan_urun["seker"] * oran, 1), round(bulunan_urun["sodyum_mg"] * oran, 1))
+            bildirim_goster("Ürün öğüne eklendi!", RENK_PROTEIN)
 
+        def barkod_sorgula_tiklandi(e):
+            nonlocal bulunan_urun
+            if not barkod_no_tf.value:
+                bildirim_goster("Barkod numarası girin.", RENK_SEKER); return
             barkod_sonuc_kutusu.visible = True
-            barkod_sonuc_kutusu.content = ft.Row([
-                ft.ProgressRing(width=22, height=22, color=RENK_PROTEIN),
-                ft.Text("Open Food Facts veritabanından ürün sorgulanıyor...", weight=FONT_W600, size=12),
-            ])
+            barkod_sonuc_kutusu.content = ft.Text("Sorgulanıyor...", size=12)
             page.update()
-
             sonuc = barkod_sorgula_api(barkod_no_tf.value)
             if not sonuc["bulundu"]:
-                barkod_sonuc_kutusu.border = kenarlik_yap(1.5, RENK_SEKER)
                 barkod_sonuc_kutusu.content = ft.Text(sonuc["hata"], color=RENK_SEKER, weight=FONT_BOLD, size=12)
-                page.update()
-                return
-
-            bulunan_urun_verisi = sonuc
-            trafik = trafik_isigi_analizi(sonuc["kalori"], sonuc["yag"], sonuc["seker"], sonuc["sodyum_mg"])
-
-            barkod_sonuc_kutusu.border = kenarlik_yap(1.5, trafik["fg"])
+                page.update(); return
+            bulunan_urun = sonuc
+            tr = trafik_isigi_analizi(sonuc["kalori"], sonuc["yag"], sonuc["seker"], sonuc["sodyum_mg"])
+            barkod_sonuc_kutusu.border = kenarlik_yap(1.3, tr["fg"])
             barkod_sonuc_kutusu.content = ft.Column([
-                ft.Text(f"📦 {sonuc['marka']} - {sonuc['ad']} (100g)", size=15, weight=FONT_BOLD, color="#1E293B"),
-                ft.Container(
-                    padding=8,
-                    border_radius=8,
-                    bgcolor=trafik["bg"],
-                    content=ft.Text(f"DSÖ Trafik Işığı: {trafik['etiket']}", color=trafik["fg"], weight=FONT_BOLD, size=12),
-                ),
-                ft.Row([
-                    besin_rozet_kutusu(f"🔥 {sonuc['kalori']} kcal", "#FFF3E0"),
-                    besin_rozet_kutusu(f"🍬 Şeker: {sonuc['seker']}g", "#FFEBEE"),
-                    besin_rozet_kutusu(f"🥑 Yağ: {sonuc['yag']}g", "#E8F5E9"),
-                    besin_rozet_kutusu(f"💪 Prot: {sonuc['protein']}g", "#EDE7F6"),
-                    besin_rozet_kutusu(f"🧂 Sod: {sonuc['sodyum_mg']}mg", "#E0F7FA"),
-                ], wrap=True),
-                ft.Divider(),
-                ft.Row([
-                    barkod_gramaj_tf,
-                    barkod_ogun_dd,
-                    buton_yap(
-                        "Öğüne Ekle",
-                        ikon=IKON_SETI.ADD_CIRCLE,
-                        bgcolor=RENK_PROTEIN,
-                        color=RENK_BEYAZ,
-                        height=44,
-                        on_click=barkod_urunu_kaydet,
-                    ),
-                ], wrap=True),
+                ft.Text(f"📦 {sonuc['marka']} - {sonuc['ad']} (100g)", weight=FONT_BOLD, size=13),
+                ft.Container(padding=7, border_radius=8, bgcolor=tr["bg"], content=ft.Text(tr["etiket"], color=tr["fg"], weight=FONT_BOLD, size=11)),
+                ft.Row([besin_rozet_kutusu(f"🔥 {sonuc['kalori']} kcal", "#FFF3E0"),
+                        besin_rozet_kutusu(f"🍬 Şeker: {sonuc['seker']}g", "#FFEBEE"),
+                        besin_rozet_kutusu(f"🧂 Sod: {sonuc['sodyum_mg']}mg", "#E0F7FA")], wrap=True),
+                ft.Row([barkod_gram_tf, barkod_ogun_dd,
+                        buton_yap("Ekle", ikon=IKON_SETI.ADD_CIRCLE, bgcolor=RENK_PROTEIN, color=RENK_BEYAZ, height=38, on_click=barkod_kaydet)], spacing=6),
             ], spacing=8)
             page.update()
 
-        def gorsel_yolundan_coz(dosya_yolu: str):
-            if not dosya_yolu or not os.path.exists(dosya_yolu):
-                bildirim_goster("Dosya bulunamadı. Barkod numarasını doğrudan kutuya yazabilirsiniz.", "#EF6C00")
-                return
-            barkod_onizleme_img.src = dosya_yolu
-            barkod_onizleme_img.visible = True
-            page.update()
+        # SEKME 5: SU & EGZERSİZ
+        su_durum_text = ft.Text(size=14, weight=FONT_BOLD, color="#0277BD")
+        egzersiz_dk_tf = zarif_input("Süre (dk)", value="30", width=90, keyboard_type=KB_NUMBER)
+        egzersiz_tip_dd = zarif_dropdown("Aktivite", value="Tempolu Yürüyüş (4.3 MET)", expand=True, options=[
+            ft.dropdown.Option("Tempolu Yürüyüş (4.3 MET)"),
+            ft.dropdown.Option("Mat Pilates / Esneme (3.0 MET)"),
+            ft.dropdown.Option("Koşu / Kardiyo (8.0 MET)"),
+            ft.dropdown.Option("Bisiklet (6.0 MET)"),
+            ft.dropdown.Option("Kuvvet Antrenmanı (5.0 MET)"),
+        ])
+        egzersiz_durum_text = ft.Text(size=13, weight=FONT_W600, color="#2E7D32")
+        MET_MAP = {"Tempolu Yürüyüş (4.3 MET)": 4.3, "Mat Pilates / Esneme (3.0 MET)": 3.0,
+                   "Koşu / Kardiyo (8.0 MET)": 8.0, "Bisiklet (6.0 MET)": 6.0, "Kuvvet Antrenmanı (5.0 MET)": 5.0}
 
-            okunan_kod = gorselden_barkod_coz(dosya_yolu)
-            if okunan_kod:
-                barkod_no_tf.value = okunan_kod
-                bildirim_goster(f"📸 Barkod okundu: {okunan_kod}", RENK_PROTEIN)
-                barkod_sorguyu_calistir()
-            else:
-                bildirim_goster("Barkod net okunamadıysa rakamları kutuya yazıp Sorgula'ya basın.", "#EF6C00")
-                page.update()
-
-        dosya_yolu_tf = ft.TextField(label="Fotoğraf Dosya Yolu", width=250, bgcolor=RENK_BEYAZ)
-        dosya_sec_dialog = ft.AlertDialog(
-            modal=True,
-            title=ft.Text("Barkod Fotoğrafı Yolu"),
-            content=ft.Column([
-                ft.Text("Fotoğraf yolunu girebilir veya doğrudan barkod numarasını yazarak sorgulayabilirsiniz.", size=12),
-                dosya_yolu_tf,
-            ], tight=True, spacing=8),
-            actions=[
-                metin_buton_yap("Kapat", on_click=lambda _: bilesen_kapat(dosya_sec_dialog)),
-                buton_yap("Fotoğraftan Oku", bgcolor=RENK_PROTEIN, color=RENK_BEYAZ, on_click=lambda _: (bilesen_kapat(dosya_sec_dialog), gorsel_yolundan_coz(dosya_yolu_tf.value.strip()))),
-            ],
-        )
-
-        def kamera_sec_tiklandi(e):
-            bilesen_ac(dosya_sec_dialog)
-
-        def barkod_urunu_kaydet(e):
-            if not bulunan_urun_verisi:
-                return
-            gram = float(barkod_gramaj_tf.value or 100)
-            oran = gram / 100.0
-            ogun_veritabanina_ekle(
-                tarih_str_al(),
-                barkod_ogun_dd.value,
-                f"{bulunan_urun_verisi['ad']} ({gram}g)",
-                round(bulunan_urun_verisi["kalori"] * oran, 1),
-                round(bulunan_urun_verisi["protein"] * oran, 1),
-                round(bulunan_urun_verisi["karb"] * oran, 1),
-                round(bulunan_urun_verisi["yag"] * oran, 1),
-                round(bulunan_urun_verisi["seker"] * oran, 1),
-                round(bulunan_urun_verisi["sodyum_mg"] * oran, 1),
-            )
-            bildirim_goster(f"{bulunan_urun_verisi['ad']} seçili tarihe eklendi!", RENK_PROTEIN)
-
-        # ==========================================
-        # SEKME 5: SU & EGZERSİZ TAKİBİ
-        # ==========================================
-        su_durum_text = ft.Text(size=15, weight=FONT_BOLD, color="#0277BD")
-        egzersiz_dk_tf = ft.TextField(label="Süre (dk)", value="30", width=130, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
-        egzersiz_tip_dd = ft.Dropdown(
-            label="Aktivite Türü (DSÖ MET)",
-            value="Tempolu Yürüyüş (4.3 MET)",
-            width=250,
-            bgcolor=RENK_BEYAZ,
-            options=[
-                ft.dropdown.Option("Tempolu Yürüyüş (4.3 MET)"),
-                ft.dropdown.Option("Mat Pilates / Esneme (3.0 MET)"),
-                ft.dropdown.Option("Koşu / Kardiyo (8.0 MET)"),
-                ft.dropdown.Option("Bisiklet (6.0 MET)"),
-                ft.dropdown.Option("Kuvvet Antrenmanı (5.0 MET)"),
-            ],
-        )
-        egzersiz_durum_text = ft.Text(size=14, weight=FONT_W600, color="#2E7D32")
-
-        MET_DEGERLERI = {
-            "Tempolu Yürüyüş (4.3 MET)": 4.3,
-            "Mat Pilates / Esneme (3.0 MET)": 3.0,
-            "Koşu / Kardiyo (8.0 MET)": 8.0,
-            "Bisiklet (6.0 MET)": 6.0,
-            "Kuvvet Antrenmanı (5.0 MET)": 5.0,
-        }
-
-        def su_ekle(miktar_ml: int):
+        def su_ekle(ml: int):
             t_str = tarih_str_al()
-            conn = sqlite3.connect(DB_NAME)
-            cur = conn.cursor()
-            cur.execute("SELECT su_ml, egzersiz_dk, yakilan_kalori, egzersiz_notu FROM gunluk_aktivite WHERE tarih = ?", (t_str,))
+            conn = sqlite3.connect(DB_NAME); cur = conn.cursor()
+            cur.execute("SELECT su_ml FROM gunluk_aktivite WHERE tarih = ?", (t_str,))
             row = cur.fetchone()
             if row:
-                yeni_su = max(0, row[0] + miktar_ml)
-                cur.execute("UPDATE gunluk_aktivite SET su_ml = ? WHERE tarih = ?", (yeni_su, t_str))
+                cur.execute("UPDATE gunluk_aktivite SET su_ml = ? WHERE tarih = ?", (max(0, row[0] + ml), t_str))
             else:
-                cur.execute("INSERT INTO gunluk_aktivite (tarih, su_ml) VALUES (?, ?)", (t_str, max(0, miktar_ml)))
-            conn.commit()
-            conn.close()
+                cur.execute("INSERT INTO gunluk_aktivite (tarih, su_ml) VALUES (?, ?)", (t_str, max(0, ml)))
+            conn.commit(); conn.close()
             tum_ekrani_yenile()
 
-        def egzersiz_kaydet_tiklandi(e):
+        def egzersiz_kaydet(e):
             t_str = tarih_str_al()
             hedef = who_hedefleri_hesapla()
             dk = float(egzersiz_dk_tf.value or 0)
-            met = MET_DEGERLERI.get(egzersiz_tip_dd.value, 4.0)
-            yakilan = round((met * 3.5 * hedef["kilo_kg"] / 200.0) * dk, 1)
-
-            conn = sqlite3.connect(DB_NAME)
-            cur = conn.cursor()
-            cur.execute("SELECT su_ml, egzersiz_dk, yakilan_kalori FROM gunluk_aktivite WHERE tarih = ?", (t_str,))
+            yakilan = round((MET_MAP.get(egzersiz_tip_dd.value, 4.0) * 3.5 * hedef["kilo_kg"] / 200.0) * dk, 1)
+            conn = sqlite3.connect(DB_NAME); cur = conn.cursor()
+            cur.execute("SELECT egzersiz_dk, yakilan_kalori FROM gunluk_aktivite WHERE tarih = ?", (t_str,))
             row = cur.fetchone()
             if row:
-                cur.execute(
-                    "UPDATE gunluk_aktivite SET egzersiz_dk = ?, yakilan_kalori = ?, egzersiz_notu = ? WHERE tarih = ?",
-                    (row[1] + int(dk), round(row[2] + yakilan, 1), egzersiz_tip_dd.value, t_str),
-                )
+                cur.execute("UPDATE gunluk_aktivite SET egzersiz_dk = ?, yakilan_kalori = ? WHERE tarih = ?",
+                            (row[0] + int(dk), round(row[1] + yakilan, 1), t_str))
             else:
-                cur.execute(
-                    "INSERT INTO gunluk_aktivite (tarih, su_ml, egzersiz_dk, yakilan_kalori, egzersiz_notu) VALUES (?, 0, ?, ?, ?)",
-                    (t_str, int(dk), yakilan, egzersiz_tip_dd.value),
-                )
-            conn.commit()
-            conn.close()
+                cur.execute("INSERT INTO gunluk_aktivite (tarih, su_ml, egzersiz_dk, yakilan_kalori, egzersiz_notu) VALUES (?, 0, ?, ?, ?)",
+                            (t_str, int(dk), yakilan, egzersiz_tip_dd.value))
+            conn.commit(); conn.close()
             tum_ekrani_yenile()
-            bildirim_goster(f"🏃 {int(dk)} dk egzersiz ({yakilan} kcal) kaydedildi!", RENK_YAG)
+            bildirim_goster(f"🔥 {yakilan} kcal yakım kaydedildi!", RENK_YAG)
 
-        def aktivite_sekmesini_guncelle():
-            t_str = tarih_str_al()
+        def aktivite_guncelle():
             hedef = who_hedefleri_hesapla()
+            conn = sqlite3.connect(DB_NAME); cur = conn.cursor()
+            cur.execute("SELECT su_ml, egzersiz_dk, yakilan_kalori FROM gunluk_aktivite WHERE tarih = ?", (tarih_str_al(),))
+            row = cur.fetchone() or (0, 0, 0); conn.close()
+            su_durum_text.value = f"💧 Su: {row[0]} ml / {hedef['su_ml']} ml"
+            egzersiz_durum_text.value = f"🔥 Egzersiz: {row[1]} dk  •  Yakılan: {row[2]} kcal"
+
+        yenile_fonksiyonlari.append(aktivite_guncelle)
+
+        # SEKME 6: PROFİL
+        mp = who_hedefleri_hesapla()
+        p_ad = zarif_input("Ad Soyad", value=mp["ad"], expand=True)
+        p_yas = zarif_input("Yaş", value=str(mp["yas"]), width=72, keyboard_type=KB_NUMBER)
+        p_cinsiyet = zarif_dropdown("Cinsiyet", value=mp["cinsiyet"], width=105, options=[ft.dropdown.Option("Kadın"), ft.dropdown.Option("Erkek")])
+        p_boy = zarif_input("Boy (cm)", value=str(mp["boy_cm"]), width=90, keyboard_type=KB_NUMBER)
+        p_kilo = zarif_input("Kilo (kg)", value=str(mp["kilo_kg"]), width=90, keyboard_type=KB_NUMBER)
+        p_aktivite = zarif_dropdown("Aktivite Düzeyi", value=str(mp["aktivite_katsayi"]), expand=True, options=[
+            ft.dropdown.Option("1.2", "Hareketsiz"), ft.dropdown.Option("1.375", "Hafif Aktif"),
+            ft.dropdown.Option("1.55", "Orta Aktif"), ft.dropdown.Option("1.725", "Çok Aktif"),
+        ])
+        profil_vki_kutusu = ft.Container(padding=12, border_radius=12)
+
+        def profil_guncelle():
+            h = who_hedefleri_hesapla(); vb = h["vki_bilgi"]
+            profil_vki_kutusu.bgcolor = vb["arka_renk"]
+            profil_vki_kutusu.border = kenarlik_yap(1.3, vb["renk"])
+            profil_vki_kutusu.content = ft.Column([
+                ft.Text(f"📊 DSÖ VKİ: {vb['vki']} kg/m² — {vb['kategori']}", size=13, weight=FONT_BOLD, color=vb["renk"]),
+                ft.Text(vb["yorum"], size=11, color="#263238"),
+                ft.Text(f"BMR: {h['bmr']} kcal • Hedef: {h['kalori']} kcal • Su: {h['su_ml']} ml", size=11, weight=FONT_BOLD, color="#37474F"),
+            ], spacing=4)
+
+        yenile_fonksiyonlari.append(profil_guncelle)
+
+        def profil_kaydet(e):
             conn = sqlite3.connect(DB_NAME)
-            cur = conn.cursor()
-            cur.execute("SELECT su_ml, egzersiz_dk, yakilan_kalori, egzersiz_notu FROM gunluk_aktivite WHERE tarih = ?", (t_str,))
-            row = cur.fetchone() or (0, 0, 0, "")
-            conn.close()
-            su_durum_text.value = f"💧 Su Tüketimi: {row[0]} ml / {hedef['su_ml']} ml"
-            egzersiz_durum_text.value = f"🏃 Egzersiz: {row[1]} dk  •  Yakılan: {row[2]} kcal"
-
-        # ==========================================
-        # SEKME 6: PROFİL, DSÖ VKİ HESAPLAYICI & SIFIRLAMA
-        # ==========================================
-        mevcut_p = who_hedefleri_hesapla()
-        p_ad = ft.TextField(label="Ad Soyad", value=mevcut_p["ad"], width=200, bgcolor=RENK_BEYAZ)
-        p_yas = ft.TextField(label="Yaş", value=str(mevcut_p["yas"]), width=100, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
-        p_cinsiyet = ft.Dropdown(
-            label="Cinsiyet",
-            value=mevcut_p["cinsiyet"],
-            width=130,
-            bgcolor=RENK_BEYAZ,
-            options=[ft.dropdown.Option("Kadın"), ft.dropdown.Option("Erkek")],
-        )
-        p_boy = ft.TextField(label="Boy (cm)", value=str(mevcut_p["boy_cm"]), width=110, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
-        p_kilo = ft.TextField(label="Kilo (kg)", value=str(mevcut_p["kilo_kg"]), width=110, bgcolor=RENK_BEYAZ, keyboard_type=KB_NUMBER)
-        p_aktivite = ft.Dropdown(
-            label="Aktivite Düzeyi",
-            value=str(mevcut_p["aktivite_katsayi"]),
-            width=260,
-            bgcolor=RENK_BEYAZ,
-            options=[
-                ft.dropdown.Option("1.2", "Hareketsiz (Masa başı)"),
-                ft.dropdown.Option("1.375", "Hafif Aktif (Haftada 1-3 gün)"),
-                ft.dropdown.Option("1.55", "Orta Aktif (Haftada 3-5 gün)"),
-                ft.dropdown.Option("1.725", "Çok Aktif (Haftada 6-7 gün)"),
-            ],
-        )
-
-        profil_vki_sonuc_kutusu = ft.Container(padding=12, border_radius=12)
-
-        def profil_vki_kutusunu_guncelle():
-            h = who_hedefleri_hesapla()
-            vb = h["vki_bilgi"]
-            profil_vki_sonuc_kutusu.bgcolor = vb["arka_renk"]
-            profil_vki_sonuc_kutusu.border = kenarlik_yap(1.5, vb["renk"])
-            profil_vki_sonuc_kutusu.content = ft.Column([
-                ft.Text(f"📊 DSÖ VKİ: {vb['vki']} kg/m² — {vb['kategori']}", size=14, weight=FONT_BOLD, color=vb["renk"]),
-                ft.Text(vb["yorum"], size=12, color="#263238"),
-                ft.Text(
-                    f"🎯 Günlük Hedefler: {h['kalori']} kcal | P: {h['protein']}g | K: {h['karbonhidrat']}g | Y: {h['yag']}g | Sod: <{h['sodyum_sinir']}mg | Su: {h['su_ml']}ml",
-                    size=12,
-                    weight=FONT_BOLD,
-                    color=RENK_ANA_KOYU,
-                ),
-            ], spacing=5)
-
-        def profil_kaydet_tiklandi(e):
-            conn = sqlite3.connect(DB_NAME)
-            conn.execute(
-                """UPDATE profil SET ad = ?, yas = ?, cinsiyet = ?, boy_cm = ?, kilo_kg = ?, aktivite_katsayi = ? WHERE id = 1""",
-                (
-                    p_ad.value,
-                    int(p_yas.value or 22),
-                    p_cinsiyet.value,
-                    float(p_boy.value or 165),
-                    float(p_kilo.value or 65),
-                    float(p_aktivite.value or 1.375),
-                ),
-            )
-            conn.commit()
-            conn.close()
+            conn.execute("UPDATE profil SET ad=?, yas=?, cinsiyet=?, boy_cm=?, kilo_kg=?, aktivite_katsayi=? WHERE id=1",
+                         (p_ad.value.strip() or "Kullanıcı", int(p_yas.value or 22), p_cinsiyet.value or "Kadın",
+                          float(p_boy.value or 165), float(p_kilo.value or 65), float(p_aktivite.value or 1.375)))
+            conn.commit(); conn.close()
             tum_ekrani_yenile()
-            bildirim_goster("✅ Profil kaydedildi ve DSÖ hedefleriniz güncellendi!")
+            bildirim_goster("✅ Profil ve DSÖ hedefleri güncellendi!")
 
-        def sadece_profili_sifirla(e):
+        def verileri_sifirla(e):
             conn = sqlite3.connect(DB_NAME)
-            conn.execute("""
-                UPDATE profil SET ad = 'Kullanıcı', yas = 22, cinsiyet = 'Kadın', boy_cm = 165, kilo_kg = 65, aktivite_katsayi = 1.375 WHERE id = 1
-            """)
-            conn.commit()
-            conn.close()
-
-            p_ad.value = "Kullanıcı"
-            p_yas.value = "22"
-            p_cinsiyet.value = "Kadın"
-            p_boy.value = "165"
-            p_kilo.value = "65"
-            p_aktivite.value = "1.375"
-            bilesen_kapat(onay_dialog)
+            conn.execute("DELETE FROM ogunler"); conn.execute("DELETE FROM gunluk_aktivite")
+            conn.commit(); conn.close()
             tum_ekrani_yenile()
-            bildirim_goster("🔄 Profil bilgileri sıfırlandı!", "#EF6C00")
+            bildirim_goster("🗑️ Kayıtlar sıfırlandı.", RENK_SEKER)
 
-        def tum_verileri_sifirla(e):
-            conn = sqlite3.connect(DB_NAME)
-            conn.execute("DELETE FROM ogunler")
-            conn.execute("DELETE FROM gunluk_aktivite")
-            conn.execute("DELETE FROM favoriler")
-            conn.execute("""
-                UPDATE profil SET ad = 'Kullanıcı', yas = 22, cinsiyet = 'Kadın', boy_cm = 165, kilo_kg = 65, aktivite_katsayi = 1.375 WHERE id = 1
-            """)
-            conn.commit()
-            conn.close()
+        # SEKMELER VE NAVİGASYON
+        s1 = ft.Column([ozet_kart_alani], spacing=10, visible=True)
+        s2 = ft.Column([
+            sekme_gorsel_banner("Öğün Girişi & Trafik Işığı", "Arayın, 5 besine kadar tek tıkla kaydedin", IKON_SETI.RESTAURANT_MENU_ROUNDED, "#EF6C00", "#FFA726"),
+            ft.Row([ogun_tipi_dd]), ft.Row([yemek_arama_tf]), *satir_gorunumleri,
+            ft.Row([buton_yap("Seçilenleri Kaydet", ikon=IKON_SETI.CHECK_CIRCLE, bgcolor=RENK_ANA, color=RENK_BEYAZ, height=40, on_click=bes_satir_toplu_kaydet),
+                    cerceveli_buton_yap("Temizle", ikon=IKON_SETI.REFRESH, height=40, on_click=satirlari_temizle, kenar_renk="#78909C", yazi_renk="#546E7A")], spacing=8),
+            ft.Divider(height=10),
+            ft.Text("Seçili Tarihin Öğünleri", size=13, weight=FONT_BOLD, color="#263238"),
+            ogun_listesi_kolon,
+        ], spacing=8, visible=False)
+        s3 = ft.Column([
+            sekme_gorsel_banner("Hazır Tabak Şablonları", "Sık tükettiğiniz menüleri tek tıkla ekleyin", IKON_SETI.DINNER_DINING_ROUNDED, "#F57F17", "#FBC02D"),
+            ft.Row([sablon_ad_tf, sablon_ogun_dd], spacing=6), *sablon_gorunumleri,
+            ft.Container(padding=9, border_radius=10, bgcolor="#E0F2F1", content=sablon_onizleme_text),
+            ft.Row([
+                cerceveli_buton_yap("Önizle", ikon=IKON_SETI.CALCULATE, on_click=lambda _: (setattr(sablon_onizleme_text, "value", f"🔥 {sablon_ozeti_hesapla()['kal']} kcal | {sablon_ozeti_hesapla()['icerik']}"), page.update())),
+                buton_yap("Şablonu Kaydet", ikon=IKON_SETI.BOOKMARK_ADD, bgcolor="#F57F17", color=RENK_BEYAZ, on_click=tabak_sablonu_kaydet),
+            ], spacing=8),
+            ft.Divider(height=10), favori_liste_kolon,
+        ], spacing=8, visible=False)
+        s4 = ft.Column([
+            sekme_gorsel_banner("Akıllı Barkod Analizi", "Paketli ürünlerin şeker ve sodyum riskini ölçün", IKON_SETI.QR_CODE_SCANNER, "#5E35B1", "#7E57C2"),
+            ft.Row([barkod_no_tf, buton_yap("Sorgula", ikon=IKON_SETI.SEARCH, bgcolor=RENK_PROTEIN, color=RENK_BEYAZ, height=38, on_click=barkod_sorgula_tiklandi)], spacing=6),
+            barkod_sonuc_kutusu,
+        ], spacing=8, visible=False)
+        s5 = ft.Column([
+            sekme_gorsel_banner("Hidrasyon & Kalori Yakımı", "Günlük su ve aktivite takibi", IKON_SETI.LOCAL_FIRE_DEPARTMENT, "#0277BD", "#039BE5"),
+            ft.Container(padding=12, border_radius=12, bgcolor=RENK_BEYAZ, content=ft.Column([
+                su_durum_text,
+                ft.Row([buton_yap("+200 ml", ikon=IKON_SETI.LOCAL_DRINK, bgcolor=RENK_SU, color=RENK_BEYAZ, on_click=lambda _: su_ekle(200)),
+                        buton_yap("+500 ml", ikon=IKON_SETI.WATER_DROP, bgcolor="#0277BD", color=RENK_BEYAZ, on_click=lambda _: su_ekle(500)),
+                        cerceveli_buton_yap("-200 ml", on_click=lambda _: su_ekle(-200), kenar_renk="#90A4AE", yazi_renk="#546E7A")], wrap=True, spacing=6),
+            ], spacing=8)),
+            ft.Container(padding=12, border_radius=12, bgcolor=RENK_BEYAZ, content=ft.Column([
+                egzersiz_durum_text, ft.Row([egzersiz_tip_dd, egzersiz_dk_tf], spacing=6),
+                buton_yap("Kalori Yakımı Ekle", ikon=IKON_SETI.LOCAL_FIRE_DEPARTMENT, bgcolor=RENK_YAG, color=RENK_BEYAZ, height=40, on_click=egzersiz_kaydet),
+            ], spacing=8)),
+        ], spacing=10, visible=False)
+        s6 = ft.Column([
+            sekme_gorsel_banner("Profil & DSÖ Hedef Ayarları", "Kişisel antropometrik veriler", IKON_SETI.PERSON_ROUNDED, "#37474F", "#546E7A"),
+            ft.Row([p_ad, p_yas], spacing=6), ft.Row([p_cinsiyet, p_boy, p_kilo], spacing=6), ft.Row([p_aktivite]),
+            buton_yap("Profili Kaydet", ikon=IKON_SETI.SAVE, bgcolor=RENK_ANA, color=RENK_BEYAZ, height=40, on_click=profil_kaydet),
+            profil_vki_kutusu, ft.Divider(height=10),
+            cerceveli_buton_yap("Geçmiş Verileri Sıfırla", ikon=IKON_SETI.DELETE_FOREVER, on_click=verileri_sifirla, kenar_renk=RENK_SEKER, yazi_renk=RENK_SEKER),
+        ], spacing=8, visible=False)
 
-            p_ad.value = "Kullanıcı"
-            p_yas.value = "22"
-            p_cinsiyet.value = "Kadın"
-            p_boy.value = "165"
-            p_kilo.value = "65"
-            p_aktivite.value = "1.375"
-            bilesen_kapat(onay_dialog)
-            tum_ekrani_yenile()
-            bildirim_goster("🗑️ Tüm kayıtlar sıfırlandı!", RENK_SEKER)
+        sekmeler = [s1, s2, s3, s4, s5, s6]
+        nav_butonlari = []
+        sekme_ikonlari = [("Özet", IKON_SETI.DASHBOARD_ROUNDED), ("Öğün Ekle", IKON_SETI.RESTAURANT_ROUNDED),
+                          ("Tabaklar", IKON_SETI.DINNER_DINING_ROUNDED), ("Barkod", IKON_SETI.QR_CODE_SCANNER),
+                          ("Aktivite", IKON_SETI.LOCAL_FIRE_DEPARTMENT), ("Profil", IKON_SETI.PERSON_ROUNDED)]
 
-        onay_dialog = ft.AlertDialog(
-            modal=True,
-            title=ft.Text("Sıfırlama Onayı"),
-            content=ft.Text("Sadece profili mi sıfırlamak istersiniz, yoksa tüm geçmiş verileri de mi silmek istersiniz?", size=13),
-            actions=[
-                metin_buton_yap("İptal", on_click=lambda _: bilesen_kapat(onay_dialog)),
-                buton_yap("Sadece Profil", bgcolor="#EF6C00", color=RENK_BEYAZ, on_click=sadece_profili_sifirla),
-                buton_yap("Tümünü Sil", bgcolor=RENK_SEKER, color=RENK_BEYAZ, on_click=tum_verileri_sifirla),
-            ],
-        )
-
-        # ==========================================
-        # SEKME İÇERİKLERİ & YATAY KAYDIRILABİLİR SEKME ÇUBUĞU
-        # ==========================================
-        sekme_icerikleri = [
-            ft.Column([ozet_kart_alani], spacing=12),
-            ft.Column([
-                sekme_gorsel_banner(
-                    "Öğün Girişi + Trafik Işığı",
-                    "Arayın, 5 besine kadar tek tıkla kaydedin",
-                    IKON_SETI.RESTAURANT_ROUNDED,
-                    IKON_SETI.PUBLIC_ROUNDED,
-                    "#EF6C00",
-                    "#FFA726",
-                ),
-                ft.Container(
-                    padding=12,
-                    border_radius=12,
-                    bgcolor=RENK_BEYAZ,
-                    content=ft.Column([
-                        ft.Row([
-                            ogun_tipi_dd,
-                            yemek_arama_tf,
-                        ], wrap=True, spacing=8),
-                        *satir_gorunumleri,
-                        ft.Row([
-                            buton_yap(
-                                "Tümünü Kaydet",
-                                ikon=IKON_SETI.CHECK_CIRCLE,
-                                bgcolor=RENK_ANA,
-                                color=RENK_BEYAZ,
-                                height=42,
-                                on_click=bes_satir_toplu_kaydet,
-                            ),
-                            cerceveli_buton_yap(
-                                "Temizle",
-                                ikon=IKON_SETI.CLEAR_ALL,
-                                on_click=satirlari_temizle,
-                            ),
-                        ], wrap=True),
-                    ], spacing=8),
-                ),
-                ogun_listesi_kolon,
-            ], spacing=10),
-            ft.Column([
-                sekme_gorsel_banner(
-                    "Yemek Şablonu & Tabak Oluşturucu",
-                    "Birden fazla besini birleştirip kendi tabağınızı oluşturun",
-                    IKON_SETI.DINNER_DINING_ROUNDED,
-                    IKON_SETI.STAR_ROUNDED,
-                    "#F57F17",
-                    "#FBC02D",
-                ),
-                ft.Container(
-                    padding=12,
-                    border_radius=12,
-                    bgcolor=RENK_BEYAZ,
-                    content=ft.Column([
-                        ft.Text("🍽️ Yeni Tabak Şablonu", size=15, weight=FONT_BOLD, color="#1E293B"),
-                        ft.Row([sablon_ad_tf, sablon_ogun_dd], wrap=True),
-                        ft.Column(sablon_satir_gorunumleri, spacing=6),
-                        ft.Container(
-                            padding=10,
-                            border_radius=8,
-                            bgcolor="#E0F2F1",
-                            content=sablon_onizleme_text,
-                        ),
-                        ft.Row([
-                            cerceveli_buton_yap("Hesapla", ikon=IKON_SETI.CALCULATE, on_click=sablon_onizle_tiklandi),
-                            buton_yap("Kaydet", ikon=IKON_SETI.SAVE, bgcolor="#F57F17", color=RENK_BEYAZ, height=42, on_click=tabak_sablonu_kaydet),
-                        ], wrap=True),
-                    ], spacing=8),
-                ),
-                favori_liste_kolon,
-            ], spacing=10),
-            ft.Column([
-                sekme_gorsel_banner(
-                    "Barkod Analizi",
-                    "Ürün barkod numarasını girerek DSÖ etiketi analizi yapın",
-                    IKON_SETI.QR_CODE_SCANNER_ROUNDED,
-                    IKON_SETI.CAMERA_ALT_ROUNDED,
-                    "#4527A0",
-                    "#7E57C2",
-                ),
-                ft.Container(
-                    padding=12,
-                    border_radius=12,
-                    bgcolor=RENK_BEYAZ,
-                    content=ft.Column([
-                        ft.Row([
-                            barkod_no_tf,
-                            buton_yap("Sorgula", ikon=IKON_SETI.SEARCH, bgcolor=RENK_PROTEIN, color=RENK_BEYAZ, height=44, on_click=lambda _: barkod_sorguyu_calistir()),
-                            cerceveli_buton_yap("Fotoğraftan Oku", ikon=IKON_SETI.CAMERA_ENHANCE, height=44, on_click=kamera_sec_tiklandi, kenar_renk=RENK_PROTEIN, yazi_renk=RENK_PROTEIN),
-                            barkod_onizleme_img,
-                        ], wrap=True),
-                    ], spacing=10),
-                ),
-                barkod_sonuc_kutusu,
-            ], spacing=10),
-            ft.Column([
-                sekme_gorsel_banner(
-                    "Su & Egzersiz Takibi",
-                    "Günlük su hedefi ve DSÖ MET kalori yakımı",
-                    IKON_SETI.DIRECTIONS_RUN_ROUNDED,
-                    IKON_SETI.WATER_DROP_ROUNDED,
-                    "#0277BD",
-                    "#29B6F6",
-                ),
-                ft.Container(
-                    padding=14,
-                    border_radius=12,
-                    bgcolor=RENK_BEYAZ,
-                    content=ft.Column([
-                        su_durum_text,
-                        ft.Row([
-                            buton_yap("+200 ml", ikon=IKON_SETI.LOCAL_DRINK, bgcolor=RENK_SU, color=RENK_BEYAZ, on_click=lambda _: su_ekle(200)),
-                            buton_yap("+500 ml", ikon=IKON_SETI.WATER_DROP, bgcolor="#0277BD", color=RENK_BEYAZ, on_click=lambda _: su_ekle(500)),
-                            cerceveli_buton_yap("-200 ml", on_click=lambda _: su_ekle(-200), kenar_renk=RENK_SU, yazi_renk="#0277BD"),
-                        ], wrap=True),
-                    ], spacing=10),
-                ),
-                ft.Container(
-                    padding=14,
-                    border_radius=12,
-                    bgcolor=RENK_BEYAZ,
-                    content=ft.Column([
-                        ft.Text("🏃 Egzersiz Kaydı (DSÖ MET)", size=15, weight=FONT_BOLD, color="#1E293B"),
-                        ft.Row([
-                            egzersiz_tip_dd,
-                            egzersiz_dk_tf,
-                            buton_yap("Ekle", ikon=IKON_SETI.ADD_CIRCLE, bgcolor=RENK_YAG, color=RENK_BEYAZ, height=42, on_click=egzersiz_kaydet_tiklandi),
-                        ], wrap=True),
-                        egzersiz_durum_text,
-                    ], spacing=10),
-                ),
-            ], spacing=12),
-            ft.Column([
-                sekme_gorsel_banner(
-                    "Profil & DSÖ VKİ Hesaplayıcı",
-                    "Vücut Kitle İndeksi ve kişisel hedeflerinizi hesaplayın",
-                    IKON_SETI.ACCOUNT_CIRCLE_ROUNDED,
-                    IKON_SETI.HEALTH_AND_SAFETY_ROUNDED,
-                    "#2E7D32",
-                    "#66BB6A",
-                ),
-                ft.Container(
-                    padding=14,
-                    border_radius=12,
-                    bgcolor=RENK_BEYAZ,
-                    content=ft.Column([
-                        ft.Row([p_ad, p_yas, p_cinsiyet], wrap=True),
-                        ft.Row([p_boy, p_kilo, p_aktivite], wrap=True),
-                        ft.Row([
-                            buton_yap(
-                                "Kaydet & Hesapla",
-                                ikon=IKON_SETI.CHECK_CIRCLE,
-                                bgcolor=RENK_ANA,
-                                color=RENK_BEYAZ,
-                                height=44,
-                                on_click=profil_kaydet_tiklandi,
-                            ),
-                            cerceveli_buton_yap(
-                                "Sıfırla",
-                                ikon=IKON_SETI.RESTART_ALT,
-                                height=44,
-                                on_click=lambda _: bilesen_ac(onay_dialog),
-                                kenar_renk=RENK_SEKER,
-                                yazi_renk=RENK_SEKER,
-                            ),
-                        ], wrap=True),
-                        profil_vki_sonuc_kutusu,
-                    ], spacing=12),
-                ),
-            ], spacing=12),
-        ]
-
-        aktif_sekme_idx = 0
-        sekme_tanimlari = [
-            ("Özet", IKON_SETI.DASHBOARD_ROUNDED),
-            ("Öğün Ekle", IKON_SETI.RESTAURANT_MENU_ROUNDED),
-            ("Tabaklar", IKON_SETI.DINNER_DINING_ROUNDED),
-            ("Barkod", IKON_SETI.QR_CODE_SCANNER_ROUNDED),
-            ("Su & Spor", IKON_SETI.FITNESS_CENTER_ROUNDED),
-            ("Profil & VKİ", IKON_SETI.PERSON_ROUNDED),
-        ]
-
-        sekme_butonlari = []
-        aktif_icerik_kutusu = ft.Container(
-            padding=ic_bosluk_simetrik(2, 6),
-            content=sekme_icerikleri[0],
-        )
-
-        def sekme_degistir(yeni_idx: int):
-            nonlocal aktif_sekme_idx
-            aktif_sekme_idx = yeni_idx
-            for i, btn in enumerate(sekme_butonlari):
-                secili = i == aktif_sekme_idx
-                btn.bgcolor = RENK_ANA if secili else RENK_BEYAZ
-                btn.border = kenarlik_yap(1.5, RENK_ANA if secili else "#CFD8DC")
-                btn.content.controls[0].color = RENK_BEYAZ if secili else "#455A64"
-                btn.content.controls[1].color = RENK_BEYAZ if secili else "#263238"
-            aktif_icerik_kutusu.content = sekme_icerikleri[aktif_sekme_idx]
+        def sekme_sec(idx: int):
+            for i, sk in enumerate(sekmeler):
+                sk.visible = (i == idx)
+                aktif = (i == idx)
+                nav_butonlari[i].bgcolor = RENK_ANA if aktif else RENK_BEYAZ
+                nav_butonlari[i].border = None if aktif else kenarlik_yap(1, "#CFD8DC")
+                nav_butonlari[i].content.controls[0].color = RENK_BEYAZ if aktif else "#455A64"
+                nav_butonlari[i].content.controls[1].color = RENK_BEYAZ if aktif else "#37474F"
             page.update()
 
-        for idx, (baslik, ikon) in enumerate(sekme_tanimlari):
-            secili_mi = idx == 0
-            buton_kutu = ft.Container(
-                padding=ic_bosluk_simetrik(12, 8),
-                border_radius=10,
-                bgcolor=RENK_ANA if secili_mi else RENK_BEYAZ,
-                border=kenarlik_yap(1.5, RENK_ANA if secili_mi else "#CFD8DC"),
-                on_click=lambda _, hedef_idx=idx: sekme_degistir(hedef_idx),
-                content=ft.Row([
-                    ft.Icon(ikon, size=16, color=RENK_BEYAZ if secili_mi else "#455A64"),
-                    ft.Text(baslik, size=12, weight=FONT_BOLD, color=RENK_BEYAZ if secili_mi else "#263238"),
-                ], tight=True, spacing=5),
-            )
-            sekme_butonlari.append(buton_kutu)
+        for idx, (ad, ik) in enumerate(sekme_ikonlari):
+            aktif = (idx == 0)
+            nav_butonlari.append(ft.Container(
+                padding=ic_bosluk_simetrik(11, 7), border_radius=10,
+                bgcolor=RENK_ANA if aktif else RENK_BEYAZ, border=None if aktif else kenarlik_yap(1, "#CFD8DC"),
+                on_click=lambda _, i=idx: sekme_sec(i),
+                content=ft.Row([ft.Icon(ik, size=15, color=RENK_BEYAZ if aktif else "#455A64"),
+                                ft.Text(ad, size=11, weight=FONT_BOLD, color=RENK_BEYAZ if aktif else "#37474F")], spacing=4, tight=True),
+            ))
 
-        # YATAY KAYDIRILABİLİR TEK SATIR SEKME ÇUBUĞU (Ekranı kaplamaz, sağa-sola kayar)
-        sekme_cubugu = ft.Container(
-            padding=ic_bosluk_simetrik(2, 4),
-            content=ft.Row(sekme_butonlari, scroll=SCROLL_AUTO, spacing=6),
-        )
-
-        # ==========================================
-        # TÜM EKRANI YENİLEME
-        # ==========================================
-        def tum_ekrani_yenile():
-            ozet_sekmesini_guncelle()
-            ogun_listesini_guncelle()
-            aktivite_sekmesini_guncelle()
-            favorileri_yukle()
-            profil_vki_kutusunu_guncelle()
-            page.update()
-
-        ust_tarih_bari = ft.Container(
-            padding=ic_bosluk_simetrik(14, 10),
-            border_radius=12,
-            gradient=ft.LinearGradient(
-                begin=ALIGN_CENTER_LEFT,
-                end=ALIGN_CENTER_RIGHT,
-                colors=["#00695C", "#00897B", "#26A69A"],
-            ),
-            shadow=ft.BoxShadow(blur_radius=8, color="#22000000", offset=ft.Offset(0, 3)),
+        ust_bar = ft.Container(
+            padding=ic_bosluk_simetrik(14, 12),
+            border_radius=ft.BorderRadius(0, 0, 18, 18) if hasattr(ft, "BorderRadius") else None,
+            gradient=ft.LinearGradient(begin=ALIGN_CENTER_LEFT, end=ALIGN_CENTER_RIGHT, colors=["#00695C", "#00897B", "#26A69A"]),
             content=ft.Column([
                 ft.Row([
-                    ft.Icon(IKON_SETI.HEALTH_AND_SAFETY_ROUNDED, color=RENK_BEYAZ, size=24),
-                    ft.Text("FiTrack", size=18, weight=FONT_BOLD, color=RENK_BEYAZ),
-                    ft.Container(
-                        padding=ic_bosluk_simetrik(8, 4),
-                        border_radius=14,
-                        bgcolor="#33FFFFFF",
-                        content=tarih_gosterge,
-                    ),
-                ], spacing=8),
+                    ft.Row([
+                        ft.Container(width=34, height=34, border_radius=10, bgcolor="#FF6D00", alignment=ALIGN_CENTER,
+                                     content=ft.Icon(IKON_SETI.LOCAL_FIRE_DEPARTMENT, color=RENK_BEYAZ, size=20)),
+                        ft.Column([ft.Text("FiTrack", size=17, weight=FONT_BOLD, color=RENK_BEYAZ),
+                                   ft.Text("Beslenme & Kalori Yakımı", size=10, color="#E0F2F1")], spacing=0),
+                    ], spacing=8),
+                    tarih_gosterge,
+                ], alignment=MAIN_SPACE_BETWEEN),
                 ft.Row([
-                    buton_yap(
-                        "Tarih Seç",
-                        ikon=IKON_SETI.EDIT_CALENDAR,
-                        bgcolor=RENK_BEYAZ,
-                        color=RENK_ANA_KOYU,
-                        on_click=tarih_sec_ac,
-                    ),
-                    cerceveli_buton_yap(
-                        "Bugün",
-                        on_click=bugune_don,
-                        kenar_renk=RENK_BEYAZ,
-                        yazi_renk=RENK_BEYAZ,
-                    ),
+                    ft.Container(padding=ic_bosluk_simetrik(10, 6), border_radius=8, bgcolor=RENK_BEYAZ,
+                                 on_click=lambda _: (setattr(manuel_tarih_tf, "value", tarih_str_al()), bilesen_ac(tarih_sec_dialog)),
+                                 content=ft.Row([ft.Icon(IKON_SETI.CALENDAR_TODAY, size=14, color=RENK_ANA_KOYU),
+                                                 ft.Text("Tarih Seç", size=11, weight=FONT_BOLD, color=RENK_ANA_KOYU)], spacing=4, tight=True)),
+                    ft.Container(padding=ic_bosluk_simetrik(10, 6), border_radius=8, bgcolor="#2EFFFFFF",
+                                 border=kenarlik_yap(1, "#80FFFFFF"), on_click=lambda _: tarih_guncelle_yeni(datetime.date.today()),
+                                 content=ft.Text("Bugün", size=11, weight=FONT_BOLD, color=RENK_BEYAZ)),
                 ], spacing=8),
-            ], spacing=8),
+            ], spacing=10),
         )
 
-        # Tüm sayfa tek bir dikey akış içinde yukarı-aşağı kayar
-        page.add(ust_tarih_bari, sekme_cubugu, aktif_icerik_kutusu)
         tum_ekrani_yenile()
 
+        ana_govde = ft.Column([
+            ust_bar,
+            ft.Container(padding=ic_bosluk_simetrik(10, 6), content=ft.Row(nav_butonlari, scroll=SCROLL_AUTO, spacing=6)),
+            ft.Container(padding=ic_bosluk_simetrik(12, 6), content=ft.Column(sekmeler)),
+        ], spacing=4, scroll=SCROLL_AUTO, expand=True)
+
+        if hasattr(ft, "SafeArea"):
+            page.add(ft.SafeArea(content=ana_govde, expand=True))
+        else:
+            page.add(ft.Container(padding=ft.padding.only(top=32), content=ana_govde, expand=True))
+
     except Exception:
-        page.clean()
-        page.add(
-            ft.Container(
-                padding=20,
-                bgcolor="#FFEBEE",
-                content=ft.Column([
-                    ft.Text("Uygulama Başlatma Hatası:", size=18, weight=FONT_BOLD, color="#C62828"),
-                    ft.Text(traceback.format_exc(), selectable=True, size=12, color="#263238"),
-                ], scroll=SCROLL_AUTO),
-            )
-        )
-        page.update()
+        page.add(ft.Container(padding=16, content=ft.Text(f"Başlatma Hatası:\n{traceback.format_exc()}", color="red", size=11)))
 
 
 if __name__ == "__main__":
